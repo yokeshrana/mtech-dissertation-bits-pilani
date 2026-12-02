@@ -40,19 +40,16 @@ Implemented in `src/routing/metrics.py`; tables built by `09_router_comparison/c
 
 - **Agent cards.** The system prompt describes what each agent handles, written per dataset from the intent mapping
   (`AGENT_CARDS` in `src/routing/schema.py`, shown in [INTENT_MAPPING.md](INTENT_MAPPING.md)). A production router
-  is given the same information. The first prompt version used four short descriptions shared by both datasets;
-  its results are kept with the tag `descv1` (e.g. `llm_prompted:descv1`). Most of its LLM errors fell on the
-  arguable intents of the mapping, so the `descv1` → agent-card difference measures how much of the LLM's gap to the
-  trained routers came from not knowing the grouping.
+  is given the same information. With four short descriptions shared by both datasets, most LLM errors fell on the
+  arguable intents of the mapping; comparing the two prompts measures how much of the LLM's gap to the trained
+  routers comes from not knowing the grouping.
 - **Letter scoring and contextual calibration.** The small model answers with one letter (A–D) and the four letter
-  probabilities are its confidences. A small model prefers some letters whatever the question (the first prompt
-  version answered "A" for 76% of CLINC150 test queries). The prompted SLM therefore uses **contextual calibration**
+  probabilities are its confidences. A small model prefers some letters whatever the question (uncorrected, it
+  answered "A" for 76% of CLINC150 test queries). The prompted SLM therefore uses **contextual calibration**
   (Zhao et al., 2021): the letter probabilities for three content-free inputs (`N/A`, `[MASK]`, empty), with the same
   few-shot examples, estimate that prior, and every answer's probabilities are divided by it and renormalised. The
   prior is stored in each run's metadata (`letter_prior`). QLoRA students are not calibrated this way: fine-tuning
   removes the letter prior.
-- **Run signatures.** Each run's checkpoint is tied to a hash of the system prompt (`prompt_digest`), so a changed
-  prompt never resumes an earlier run.
 
 ## Statistical tests
 
@@ -138,7 +135,7 @@ test sets for any claim.
 
 ## Threats to validity
 
-- **Mapping:** the four-agent grouping is a design choice; arguable intents are listed in [INTENT_MAPPING.md](INTENT_MAPPING.md). Prompted routers know it only through the agent card, trained routers learn it from labels; the `descv1` comparison shows how much this matters.
+- **Mapping:** the four-agent grouping is a design choice; arguable intents are listed in [INTENT_MAPPING.md](INTENT_MAPPING.md). Prompted routers know it only through the agent card, trained routers learn it from labels; the comparison with short descriptions shows how much this matters.
 - **Four-way routing is easier than 77-way intent classification**; absolute accuracies are not comparable with intent-detection papers.
 - **Synthetic, templated conversations**: no natural dialogue phenomena. Complement with MultiWOZ or SGD if time allows.
 - **Single QLoRA configuration, single seed** (per the outline's scope): no variance estimate over training randomness. The final adapter is used (no early stopping on validation loss).

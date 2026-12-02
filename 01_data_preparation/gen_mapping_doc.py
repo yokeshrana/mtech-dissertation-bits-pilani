@@ -35,10 +35,10 @@ arguable (examples, not an exhaustive list):
 - CLINC150 `card_declined` → `payments`; `transactions` and `balance` → `general_help`.
 
 Effect on results: embedding and fine-tuned routers learn the mapping from labels, whereas prompted routers know
-it only through the agent card. In the first prompt version (short, dataset-independent descriptions, results
-tagged `descv1`) most LLM errors fell on exactly the arguable intents above, e.g. `get_physical_card`,
-`contactless_not_working` and CLINC150 `transactions`. The agent cards close that information gap; the
-`descv1` → agent-card difference measures how much of the gap came from the mapping rather than model quality.
+it only through the agent card. With short, dataset-independent descriptions, most LLM errors fell on exactly the
+arguable intents above, e.g. `get_physical_card`, `contactless_not_working` and CLINC150 `transactions`. The agent
+cards close that information gap; comparing the two prompts measures how much of the gap came from the mapping
+rather than model quality.
 
 CLINC150 is restricted to its `banking` and `credit_cards` domains (30 intents) and excludes
 out-of-scope (`oos`) utterances. It has a single `disputes` intent (`report_fraud`), so

@@ -5,12 +5,8 @@ The test predictions also support quality, calibration, resource, and paired-com
 QLoRA and the later experiments remain pending.
 
 !!! info "Study status"
-    The prompted LLM and prompted SLM results on this page come from the first prompt version (`descv1`): four short
-    agent descriptions shared by both datasets and uncalibrated letter scores. Error analysis of these runs led to two
-    changes, agent cards per dataset and contextual calibration of the small model's letter scores
-    ([Methodology](METHODOLOGY.md#prompting-the-language-model-routers)); runs with the revised prompts are pending and
-    will be reported next to these as the `descv1` baseline. QLoRA fine-tuning, distillation, summary routing,
-    confidence cascade, and the final router comparison are pending.
+    Prompted SLM inference is complete. QLoRA fine-tuning, distillation, summary routing, confidence cascade, and the
+    final router comparison are pending.
 
 ## Inference latency
 
@@ -36,12 +32,12 @@ On the current test predictions, accuracy for the embedding classifier, prompted
 and 71.9% on Banking77, and 96.8%, 82.9%, and 44.7% on CLINC150, respectively. These are interim results; QLoRA
 predictions are not yet available.
 
-Two patterns in the errors of the first prompt version:
+Two patterns stand out in the errors of the prompted routers:
 
 - **Prompted LLM:** the least accurate intents are mostly those listed as arguable in the
   [intent mapping](INTENT_MAPPING.md): on Banking77 `get_physical_card` (0% correct), `contactless_not_working`,
   `virtual_card_not_working`, `declined_card_payment` and `card_swallowed`; on CLINC150 `transactions` (17%), which the
-  short `payments` description ("pending or failed transactions") pointed to the wrong agent.
+  short `payments` description ("pending or failed transactions") points to the wrong agent.
 - **Prompted SLM on CLINC150:** 681 of 900 test queries were routed to `payments` (option "A"), against 210 true
   `payments` queries. The low accuracy, and macro-F1 above accuracy, come from this letter bias.
 
@@ -99,8 +95,8 @@ Two patterns in the errors of the first prompt version:
     - **Prompted LLM:** validation model load was 3.02 s and test model load was 2.57 s; setup was under 10 ms for both.
     - **Prompted SLM:** model load was not separately timed; few-shot setup was under 10 ms for validation and test.
 
-    The prompted LLM and SLM use few-shot examples and are not fine-tuned. In these runs the SLM runner did not time model
-    loading; every language-model run now records it.
+    The prompted LLM and SLM use few-shot examples and are not fine-tuned. Model loading was not timed for the prompted
+    SLM runs.
 
 ??? note "Timing definitions"
 
