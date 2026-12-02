@@ -123,7 +123,7 @@ Full setup, CLI reference and troubleshooting: [Getting started](https://yokeshr
 | Component | Code | Run on real models |
 |---|---|---|
 | `01` Data preparation | ✅ | ✅ |
-| `02` `03` `04` Embedding, prompted LLM, prompted SLM | ✅ | 200-example check; full run next |
+| `02` `03` `04` Embedding, prompted LLM, prompted SLM | ✅ | ✅ full validation and test sets |
 | `05` `06` QLoRA and distillation | ✅ | pending |
 | `07` `08` `09` Summary routing, cascade, comparison | ✅ | pending |
 
