@@ -1,0 +1,43 @@
+# Central configuration. Model names are mlx-community checkpoints; verify availability
+# (and swap in newer open-weight models) before running. Choose sizes to fit your MacBook RAM:
+#   8 GB  -> teacher 3B-4bit, student 0.5B/1.5B-4bit
+#   16 GB -> teacher 7B-4bit, student 1.5B-4bit
+seed: 42
+
+datasets: [banking77, clinc150]
+val_frac: 0.1          # only used if the dataset has no validation split
+conversations:
+  mix: {consistent: 0.35, shift: 0.30, elliptical: 0.35}
+  min_hist: 1
+  max_hist: 3
+  seed: 7
+
+models:
+  llm: mlx-community/Qwen2.5-7B-Instruct-4bit
+  slm: mlx-community/Qwen2.5-1.5B-Instruct-4bit
+  encoder: sentence-transformers/all-MiniLM-L6-v2
+  summarizer: mlx-community/Qwen2.5-7B-Instruct-4bit   # same open-weight LLM by default
+
+routers:
+  llm_prompted:  {shots_per_agent: 5, decoding: json}
+  slm_prompted:  {shots_per_agent: 3, decoding: letter}
+  slm_qlora:     {shots_per_agent: 0, decoding: letter}
+  embedding:     {C: 10.0}
+
+# !!! PLACEHOLDER PRICES (USD per 1M tokens). Local inference is free, so cost per 1,000
+# queries is expressed as a token-price proxy. Replace with cited prices for comparable
+# hosted open-weight models and state the assumption in the dissertation.
+cost:
+  llm:       {input_per_1m: 0.30, output_per_1m: 0.90}
+  slm:       {input_per_1m: 0.05, output_per_1m: 0.15}
+  embedding: {input_per_1m: 0.01, output_per_1m: 0.0}
+
+cascade:
+  delta: 0.01            # max tolerated validation accuracy drop vs. always-LLM
+  # Stage specs are router[:tag]. The QLoRA stage must name a trained adapter's tag
+  # (the one you choose for the cascade, e.g. the distilled student or the best gold run).
+  stages: [embedding, "slm_qlora:distill_3000", llm_prompted]
+
+stats:
+  n_boot: 10000
+  alpha: 0.05

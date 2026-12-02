@@ -1,0 +1,27 @@
+[project]
+name = "agent-routing"
+version = "0.4.0"
+description = "Agent routing in multi-agent conversational systems for customer support (BITS WILP dissertation code)"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "scikit-learn", "pyyaml"]
+
+[project.optional-dependencies]
+ml = [
+  "datasets",
+  "sentence-transformers",
+  "requests",
+  "mlx-lm; sys_platform == 'darwin'",
+]
+dev = ["pytest", "matplotlib", "tqdm"]
+docs = ["mkdocs>=1.6,<2", "mkdocs-material"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

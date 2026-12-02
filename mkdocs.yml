@@ -1,0 +1,93 @@
+site_name: Agent Routing — M.Tech Dissertation
+site_description: Agent routing in multi-agent conversational systems for customer support (BITS WILP dissertation)
+site_url: https://yokeshrana.github.io/mtech-dissertation-bits-pilani/
+repo_url: https://github.com/yokeshrana/mtech-dissertation-bits-pilani
+repo_name: mtech-dissertation-bits-pilani
+docs_dir: docs
+site_dir: site
+use_directory_urls: true
+
+copyright: M.Tech. AIML (WILP) dissertation · BITS Pilani · AIMLCZG628T · public datasets and open-weight models only
+
+theme:
+  name: material
+  icon:
+    logo: material/call-split
+  favicon: assets/favicon.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer        # "Previous / Next" links at the bottom: read the docs in order
+    - navigation.path
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    scheme: default
+    primary: custom
+    accent: custom
+
+extra_css:
+  - assets/extra.css
+
+# Reading order = navigation order
+nav:
+  - Home: index.md
+  - Dissertation:
+      - Outline and objectives: DISSERTATION.md
+      - Concepts and theory: THEORY.md
+      - Methodology: METHODOLOGY.md
+      - Results: RESULTS.md
+      - References and how they are used: REFERENCES.md
+  - Run the code:
+      - Code structure: TECHNIQUES.md
+      - Getting started: GETTING_STARTED.md
+      - Pipeline: PIPELINE.md
+      - Command reference: CLI_REFERENCE.md
+      - Troubleshooting: TROUBLESHOOTING.md
+  - Appendix:
+      - Architecture: ARCHITECTURE.md
+      - Intent mapping: INTENT_MAPPING.md
+      - Experiment plan: EXPERIMENT_PLAN.md
+      - Changelog: CHANGELOG.md
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn      # broken #section links fail the strict build
