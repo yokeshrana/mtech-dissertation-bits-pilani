@@ -20,7 +20,11 @@
 }
 
 /* ---------- layout & type ---------- */
-.md-grid { max-width: 1600px; }
+.md-grid { max-width: none !important; }
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--secondary { display: none !important; }
+  .md-content { max-width: none !important; flex: 1 1 0 !important; min-width: 0 !important; }
+}
 .md-typeset { font-size: .8rem; line-height: 1.7; }
 .md-typeset h1 { font-weight: 800; letter-spacing: -.02em; color: var(--md-default-fg-color); margin-bottom: .6em; }
 .md-typeset h2 { font-weight: 700; letter-spacing: -.01em; margin-top: 2em; padding-bottom: .3em; border-bottom: 1px solid var(--ar-line); }
