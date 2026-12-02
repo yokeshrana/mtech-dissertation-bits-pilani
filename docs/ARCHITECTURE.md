@@ -2,11 +2,12 @@
 
 ## Data flow
 
-Each box is a technique folder; arrows are files on disk. Models run only inside the technique folders; every analysis
-reads saved prediction files, so tables and figures can be rebuilt without running any model.
+Each card summarizes a technique folder's inputs, processing, and outputs; the numbered strip shows the `run_all.sh`
+execution order. Models run only inside the technique folders; analyses read saved predictions, so tables and figures
+can be rebuilt without rerunning inference.
 
-<figure class="diagram" markdown>
-![Data flow between techniques](assets/diagrams/pipeline.svg)
+<figure class="diagram module-workflow" markdown>
+![Inputs, processing, and outputs for techniques 01 through 09](assets/diagrams/pipeline.svg)
 </figure>
 
 ## Code layout

@@ -1,7 +1,8 @@
 # Results
 
 !!! info "Experiments in progress"
-    Full experimental runs are under way. Results are added here once they are complete.
+    Module-level results are added as runs complete. Prompted SLM inference is complete; downstream fine-tuning,
+    distillation, routing, and comparison experiments remain in progress.
 
 ## Planned results
 
@@ -43,6 +44,22 @@ milliseconds; longer durations use seconds or minutes. The measured fields are:
 | Prompted LLM | CLINC150 / validation | 348.81 s | 581.269 ms |
 | Prompted LLM | CLINC150 / test | 510.92 s | 567.608 ms |
 
+#### Prompted SLM inference by dataset
+
+##### Banking77
+
+| Split | Inference total | Average per utterance |
+|---|---|---|
+| Validation | 133.24 s | 132 ms |
+| Test | 454.80 s | 147 ms |
+
+##### CLINC150
+
+| Split | Inference total | Average per utterance |
+|---|---|---|
+| Validation | 49.21 s | 82 ms |
+| Test | 75.84 s | 84 ms |
+
 #### Model load and training
 
 | Router | Dataset / split | Model load | Training / setup |
@@ -55,9 +72,13 @@ milliseconds; longer durations use seconds or minutes. The measured fields are:
 | Prompted LLM | Banking77 / test | 3.34 s | <10 ms |
 | Prompted LLM | CLINC150 / validation | 3.02 s | <10 ms |
 | Prompted LLM | CLINC150 / test | 2.57 s | <10 ms |
+| Prompted SLM | Banking77 / validation | Not separately timed | <10 ms (few-shot setup) |
+| Prompted SLM | Banking77 / test | Not separately timed | <10 ms (few-shot setup) |
+| Prompted SLM | CLINC150 / validation | Not separately timed | <10 ms (few-shot setup) |
+| Prompted SLM | CLINC150 / test | Not separately timed | <10 ms (few-shot setup) |
 
 The Banking77 test progress bar elapsed time (4,219 s) differs from its `inference_time_s` metadata (2,811.59 s); both values are retained as recorded.
-Embedding classifier training took 2.19 s for Banking77 and 700 ms for CLINC150, 2.89 s total across both datasets. The prompted LLM is not trained; its setup time is few-shot example selection.
+Embedding classifier training took 2.19 s for Banking77 and 700 ms for CLINC150, 2.89 s total across both datasets. The prompted LLM and SLM are not trained; their setup time is few-shot example selection. The SLM runner does not separately time model loading.
 
 ### Checkpoint and resume
 
@@ -74,7 +95,7 @@ error instead of mixing results; remove the checkpoint file to start that run fr
 | `01_data_preparation` (Banking77, CLINC150) | done | yes |
 | `02_embedding_classifier` | done | full run completed |
 | `03_prompted_llm` | done | full run completed |
-| `04_prompted_slm` | done | not yet |
+| `04_prompted_slm` | done | full run completed |
 | `05_qlora_finetuning` (QLoRA training + inference) | done | not yet |
 | `06_distillation` | done | not yet |
 | `07_summary_routing` | done | not yet |

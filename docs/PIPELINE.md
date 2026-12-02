@@ -8,8 +8,8 @@ note it on your first run.
 Each module's `run.sh` mirrors its output to `logs/` inside that module and retains the ten most recent run logs. Logs
 and module-local Hugging Face model caches are gitignored.
 
-<figure class="diagram" markdown>
-![Pipeline order](assets/diagrams/pipeline.svg)
+<figure class="diagram module-workflow" markdown>
+![Inputs, processing, and outputs for techniques 01 through 09](assets/diagrams/pipeline.svg)
 </figure>
 
 ## Step 1 · Data — `01_data_preparation`

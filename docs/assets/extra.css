@@ -145,6 +145,10 @@
 /* SVG diagrams */
 .md-typeset figure.diagram { display: block; width: 100%; box-sizing: border-box; margin: 1.2rem 0 1.4rem; padding: 1rem;
   background: #fff; border: 1px solid var(--ar-line); border-radius: 10px; }
-.md-typeset figure.diagram img { width: 100%; max-width: 900px; height: auto; display: block; margin: 0 auto; }
-.md-typeset figure.diagram p { margin: 0; text-align: center; }
+.md-typeset figure.diagram img { width: 100%; max-width: 1200px; height: auto; display: block; margin: 0 auto; }
+.md-typeset figure.diagram p { max-width: none; margin: 0; text-align: center; }
 .md-typeset figure.diagram p img { display: inline-block; }
+.md-typeset figure.module-workflow { overflow-x: auto; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset figure.module-workflow img { width: 1240px; max-width: none; }
+}

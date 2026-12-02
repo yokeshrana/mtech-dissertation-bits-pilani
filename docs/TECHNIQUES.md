@@ -40,8 +40,13 @@ agent-routing/
 Run all commands from the repository root after `pip install -e .`. Each folder's README gives the full commands, the
 data it reads and the files it writes.
 
-<figure class="diagram" markdown>
-![How the techniques connect](assets/diagrams/pipeline.svg)
+## Module workflows
+
+The figure gives each technique's main input, processing steps, and outputs. The numbered strip shows the execution order
+used by `run_all.sh`; individual modules consume data, predictions, and adapters produced by earlier stages.
+
+<figure class="diagram module-workflow" markdown>
+![Inputs, processing, and outputs for techniques 01 through 09](assets/diagrams/pipeline.svg)
 </figure>
 
 ## Shared library: `src/routing/`

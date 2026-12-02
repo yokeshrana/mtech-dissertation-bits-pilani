@@ -39,8 +39,8 @@ Numbers on the right are the code folders that implement each objective ([code s
 
 ## How the work fits together
 
-<figure class="diagram" markdown>
-![How the techniques connect](assets/diagrams/pipeline.svg)
+<figure class="diagram module-workflow" markdown>
+![Inputs, processing, and outputs for techniques 01 through 09](assets/diagrams/pipeline.svg)
 </figure>
 
 ## Plan of work

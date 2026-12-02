@@ -28,7 +28,7 @@ Only public datasets (Banking77, CLINC150) and open-weight models (Qwen2.5, all-
 locally, so every number is reproducible.
 
 <p align="center">
-  <img src="docs/assets/diagrams/pipeline.svg" alt="How the techniques connect" width="820">
+  <img src="docs/assets/diagrams/pipeline.svg" alt="Inputs, processing, and outputs for techniques 01 through 09" width="1100">
 </p>
 
 ## Research questions
