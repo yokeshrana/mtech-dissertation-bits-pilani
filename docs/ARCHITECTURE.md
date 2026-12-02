@@ -85,6 +85,27 @@ Few-shot examples (when used) are single-turn `last`-mode user/assistant message
 | `summary` | conversation summary (only in `conv_*_summ.jsonl`) |
 | `extra` | summariser tokens/latency (`summary_in_tok`, `summary_out_tok`, `summary_latency_s`) |
 
+For example, this record from `data/processed/clinc150/conv_test.jsonl` is shown formatted for readability; in the file it is one JSON object on one line:
+
+```json
+{
+  "id": "conv-clinc150-test-38-8",
+  "turns": [
+    {"role": "user", "text": "can i move some money between my two accounts"},
+    {"role": "assistant", "text": "I can help with that payment. Let me look into it for you."},
+    {"role": "user", "text": "Yes, that's the one."}
+  ],
+  "label": 0,
+  "intent": "transfer",
+  "source": "clinc150",
+  "kind": "elliptical",
+  "summary": null,
+  "extra": {}
+}
+```
+
+The earlier turns establish a money-transfer topic; the final message is an elliptical follow-up whose meaning depends on that history. `label: 0` is the target agent `payments` (`AGENTS` order: payments, disputes, account access, general help), and `intent` retains the source dataset's finer-grained label. `summary` is `null` and `extra` is empty because this is the unsummarised conversation input.
+
 **Prediction files** (`results/preds/<ds>__<router>__<split>__<mode>[__<tag>]`)
 
 | `.npz` array | Shape | Meaning |
