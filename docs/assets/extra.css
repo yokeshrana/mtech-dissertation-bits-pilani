@@ -51,14 +51,27 @@
   font-weight: 650; border-bottom: 1px solid var(--ar-line);
 }
 .md-typeset table:not([class]) td { vertical-align: top; border-top: 1px solid var(--ar-line); }
-.md-typeset h4#inference-by-split + .md-typeset__scrollwrap table,
-.md-typeset h4#model-load-and-training + .md-typeset__scrollwrap table { table-layout: fixed; }
-.md-typeset h4#inference-by-split + .md-typeset__scrollwrap table th,
-.md-typeset h4#inference-by-split + .md-typeset__scrollwrap table td,
-.md-typeset h4#model-load-and-training + .md-typeset__scrollwrap table th,
-.md-typeset h4#model-load-and-training + .md-typeset__scrollwrap table td { overflow-wrap: anywhere; }
 .md-typeset table:not([class]) tr:hover td { background: var(--ar-soft); }
 .md-typeset table:not([class]) td:first-child { font-weight: 550; }
+
+/* ---------- results dashboard ---------- */
+.md-typeset .results-comparison { margin: .4rem 0 1.5rem; }
+.md-typeset .results-comparison table { width: 100%; min-width: 500px; table-layout: fixed; font-size: .7rem; }
+.md-typeset .results-comparison table th,
+.md-typeset .results-comparison table td { padding: .25rem .35rem; }
+.md-typeset .results-comparison table th:nth-child(1) { width: 17%; }
+.md-typeset .results-comparison table th:nth-child(2) { width: 15%; }
+.md-typeset .results-comparison table th:nth-child(3) { width: 23%; }
+.md-typeset .results-comparison table th:nth-child(4) { width: 23%; }
+.md-typeset .results-comparison table th:nth-child(5) { width: 22%; }
+.md-typeset .results-comparison table td:nth-child(2) { white-space: nowrap; }
+.md-typeset .results-comparison .results-average {
+  display: block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap;
+}
+.md-typeset .results-comparison .results-total {
+  display: block; margin-top: .06rem; color: var(--ar-muted); font-size: .88em; line-height: 1.05;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 
 /* ---------- diagrams: centred cards ---------- */
 .md-typeset .mermaid {

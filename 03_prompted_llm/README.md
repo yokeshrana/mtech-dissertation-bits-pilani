@@ -32,7 +32,7 @@ bash 03_prompted_llm/run.sh                # about 1 hour on a MacBook for both 
 ```
 
 Most recent measured inference durations: Banking77 validation 12m49s; Banking77 test 2,811.59s in the timing metadata
-(progress bar: 4,219s); CLINC150 validation 348.81s; CLINC150 test 510.92s. See [Results](../docs/RESULTS.md#runtime-timings)
+(progress bar: 4,219s); CLINC150 validation 348.81s; CLINC150 test 510.92s. See [Results](../docs/RESULTS.md#measurement-details)
 for model-load and setup times.
 Each run also prints and records `model_load_time_s`, `fit_time_s`, `inference_time_s`, and
 `avg_inference_time_per_utterance_s` in its prediction JSON sidecar.

@@ -1,103 +1,113 @@
 # Results
 
-!!! info "Experiments in progress"
-    Module-level results are added as runs complete. Prompted SLM inference is complete; downstream fine-tuning,
-    distillation, routing, and comparison experiments remain in progress.
+Interim results are available for the embedding classifier, prompted LLM, and prompted SLM on Banking77 and CLINC150.
+The test predictions also support quality, calibration, resource, and paired-comparison metrics for these three routers.
+QLoRA and the later experiments remain pending.
 
-## Planned results
+!!! info "Study status"
+    Prompted SLM inference is complete. QLoRA fine-tuning, distillation, summary routing, confidence cascade, and the
+    final router comparison are pending.
 
-| Section | Source table | Answers |
-|---|---|---|
-| Router comparison (both datasets) | `compare_<dataset>_test_last` | RQ1: accuracy, macro-F1, latency, memory, cost, significance vs. the LLM |
-| Distillation and label scarcity | compare table with `gold_N` and `distill_M` rows | RQ2: does a distilled small model match its teacher? |
-| Summary vs full history | `summary_<dataset>_<router>` and `_tests` | RQ3: accuracy, input tokens, latency by conversation kind |
-| Calibration | `calibration_<dataset>` and reliability figures | RQ4: ECE before and after temperature scaling |
-| Cascade | `cascade_<dataset>`, `_stats.json`, sweep figure | RQ4: cost and latency savings, stage fractions, non-inferiority |
+## Inference latency
 
-Definitions of every column and test are in [Methodology](METHODOLOGY.md#how-to-read-the-compare-table);
-limitations are in [threats to validity](METHODOLOGY.md#threats-to-validity).
+Each router has its own column. In each cell, average latency per utterance appears first, followed by total inference
+time. Durations under one second use milliseconds.
 
-## Runtime timings
+<div class="results-comparison" markdown>
 
-Each run prints phase durations and stores them in the prediction JSON sidecar. Durations below one second are shown in
-milliseconds; longer durations use seconds or minutes. The measured fields are:
+| Dataset | Split | Embedding<br>classifier | Prompted<br>LLM | Prompted<br>SLM |
+|---|---|---:|---:|---:|
+| Banking77 | Validation | <span class="results-average">3.772 ms</span><span class="results-total">3.86 s</span> | <span class="results-average">767.238 ms</span><span class="results-total">769 s</span> | <span class="results-average">132 ms</span><span class="results-total">133.24 s</span> |
+| Banking77 | Test | <span class="results-average">3.549 ms</span><span class="results-total">10.94 s</span> | <span class="results-average">912.762 ms</span><span class="results-total">2,811.59 s</span> | <span class="results-average">147 ms</span><span class="results-total">454.80 s</span> |
+| CLINC150 | Validation | <span class="results-average">3.788 ms</span><span class="results-total">2.28 s</span> | <span class="results-average">581.269 ms</span><span class="results-total">348.81 s</span> | <span class="results-average">82 ms</span><span class="results-total">49.21 s</span> |
+| CLINC150 | Test | <span class="results-average">3.654 ms</span><span class="results-total">3.29 s</span> | <span class="results-average">567.608 ms</span><span class="results-total">510.92 s</span> | <span class="results-average">84 ms</span><span class="results-total">75.84 s</span> |
+</div>
 
-| Field | Meaning |
-|---|---|
-| `model_load_time_s` | Time to initialize/load the encoder or language model; includes a model download on a cache miss. |
-| `fit_time_s` | Embedding training time (encoding the training set and fitting logistic regression); for prompted LLM, few-shot example selection only, not weight training. `null` when reusing a fitted embedding classifier. |
-| `inference_time_s` | Elapsed time measured around `router.route`; excludes data loading and saving predictions. |
-| `avg_inference_time_per_utterance_s` | Mean of the individual per-input latency measurements; for single-utterance inputs, this is the average latency per utterance. |
+The Banking77 prompted-LLM validation run was initially uncached. Its Banking77 test progress timer reported 4,219 s,
+while the recorded inference duration was 2,811.59 s; the table uses the recorded inference duration.
 
-### Measurements
+## Test-set comparison
 
-#### Inference by split
+On the current test predictions, accuracy for the embedding classifier, prompted LLM, and prompted SLM is 95.3%, 77.9%,
+and 71.9% on Banking77, and 96.8%, 82.9%, and 44.7% on CLINC150, respectively. These are interim results; QLoRA
+predictions are not yet available.
 
-| Router | Dataset / split | Inference total | Average per utterance |
-|---|---|---|---|
-| Embedding | Banking77 / validation | 3.86 s | 3.772 ms |
-| Embedding | Banking77 / test (saved classifier) | 10.94 s | 3.549 ms |
-| Embedding | CLINC150 / validation | 2.28 s | 3.788 ms |
-| Embedding | CLINC150 / test (saved classifier) | 3.29 s | 3.654 ms |
-| Prompted LLM | Banking77 / validation (initial uncached run) | 769 s (progress: 12 min 49 s) | 767.238 ms |
-| Prompted LLM | Banking77 / test | 2,811.59 s (progress: 4,219 s) | 912.762 ms |
-| Prompted LLM | CLINC150 / validation | 348.81 s | 581.269 ms |
-| Prompted LLM | CLINC150 / test | 510.92 s | 567.608 ms |
+??? note "Additional quality and resource metrics"
 
-#### Prompted SLM inference by dataset
+    Accuracy intervals are bootstrap 95% confidence intervals. ECE is unavailable for the one-hot prompted-LLM outputs.
+    The memory column shows peak model memory / peak process RSS in MB. Cost is a token-price proxy per 1,000 queries
+    based on the placeholder prices in the configuration, not billed cloud spend.
 
-##### Banking77
+    | Dataset | Router | Accuracy (95% CI) | Macro-F1 | ECE | P95 latency (ms) | Cost proxy (USD / 1k) | Model / RSS (MB) |
+    |---|---|---:|---:|---:|---:|---:|---:|
+    | Banking77 | Embedding classifier | 95.29% [94.5, 96.0] | 94.98% | 0.0198 | 4.491 | $0.000138 | — / 761 |
+    | Banking77 | Prompted LLM | 77.92% [76.4, 79.4] | 76.95% | n/a | 1,694 | $0.2596 | 5,020 / 3,163 |
+    | Banking77 | Prompted SLM | 71.92% [70.3, 73.5] | 70.78% | 0.1325 | 439 | $0.02303 | 1,791 / 1,430 |
+    | CLINC150 | Embedding classifier | 96.78% [95.6, 97.9] | 94.49% | 0.0170 | 4.548 | $0.0001193 | — / 747 |
+    | CLINC150 | Prompted LLM | 82.89% [80.4, 85.3] | 82.25% | n/a | 579.5 | $0.2329 | 4,935 / 4,846 |
+    | CLINC150 | Prompted SLM | 44.67% [41.4, 47.9] | 55.97% | 0.3708 | 91.79 | $0.02250 | 1,746 / 1,428 |
 
-| Split | Inference total | Average per utterance |
-|---|---|---|
-| Validation | 133.24 s | 132 ms |
-| Test | 454.80 s | 147 ms |
+??? note "Paired test comparison against the prompted LLM"
 
-##### CLINC150
+    Accuracy differences are in percentage points. Confidence intervals use 10,000 paired bootstrap resamples;
+    p-values are exact McNemar tests adjusted with Holm correction across the available comparisons for each dataset.
 
-| Split | Inference total | Average per utterance |
-|---|---|---|
-| Validation | 49.21 s | 82 ms |
-| Test | 75.84 s | 84 ms |
+    | Dataset | Router | Accuracy difference (95% CI, pp) | Adjusted p |
+    |---|---|---:|---:|
+    | Banking77 | Embedding classifier | +17.37 [+15.9, +18.9] | 7.37e-113 |
+    | Banking77 | Prompted SLM | -6.01 [-7.8, -4.2] | 7.77e-11 |
+    | CLINC150 | Embedding classifier | +13.89 [+11.3, +16.6] | 1.37e-24 |
+    | CLINC150 | Prompted SLM | -38.22 [-42.1, -34.4] | 1.76e-67 |
 
-#### Model load and training
+## Planned analyses
 
-| Router | Dataset / split | Model load | Training / setup |
-|---|---|---|---|
-| Embedding | Banking77 / validation | 3.73 s | 2.19 s |
-| Embedding | Banking77 / test (saved classifier) | 4.63 s | Not run |
-| Embedding | CLINC150 / validation | 3.51 s | 700 ms |
-| Embedding | CLINC150 / test (saved classifier) | 3.01 s | Not run |
-| Prompted LLM | Banking77 / validation (initial uncached run) | 4 min 21 s to fetch 9 model files; initialization not separately timed | Not separately timed |
-| Prompted LLM | Banking77 / test | 3.34 s | <10 ms |
-| Prompted LLM | CLINC150 / validation | 3.02 s | <10 ms |
-| Prompted LLM | CLINC150 / test | 2.57 s | <10 ms |
-| Prompted SLM | Banking77 / validation | Not separately timed | <10 ms (few-shot setup) |
-| Prompted SLM | Banking77 / test | Not separately timed | <10 ms (few-shot setup) |
-| Prompted SLM | CLINC150 / validation | Not separately timed | <10 ms (few-shot setup) |
-| Prompted SLM | CLINC150 / test | Not separately timed | <10 ms (few-shot setup) |
+??? note "Research questions and upcoming results"
 
-The Banking77 test progress bar elapsed time (4,219 s) differs from its `inference_time_s` metadata (2,811.59 s); both values are retained as recorded.
-Embedding classifier training took 2.19 s for Banking77 and 700 ms for CLINC150, 2.89 s total across both datasets. The prompted LLM and SLM are not trained; their setup time is few-shot example selection. The SLM runner does not separately time model loading.
+    - **Router comparison (RQ1):** the final comparison will add QLoRA results to the current three-router test results.
+    - **Distillation and label scarcity (RQ2):** `gold_N` and `distill_M` comparison rows test whether a distilled small model can match its teacher.
+    - **Summary vs. full history (RQ3):** `summary_<dataset>_<router>` and `_tests` compare accuracy, input tokens, and latency.
+    - **Calibration and cascade (RQ4):** `calibration_<dataset>`, `cascade_<dataset>`, and figures evaluate reliability, cost, and latency.
 
-### Checkpoint and resume
+    Metric definitions, statistical tests, and validity limitations are described in [Methodology](METHODOLOGY.md).
 
-The shared runner flushes each completed prediction to a `*.checkpoint.jsonl` file beside its output. Rerunning the same
-command resumes at the first incomplete input; retained complete checkpoints also prevent completed inference stages
-from running again. The router is still initialized and any setup or fitting happens before the checkpoint is read.
-Checkpoints are matched against the ordered training and inference data and router settings. A mismatch stops with an
-error instead of mixing results; remove the checkpoint file to start that run fresh.
+## Measurement details
 
-## Implementation status
+??? note "Model loading and setup timings"
 
-| Component | Code | Run on real models |
-|---|---|---|
-| `01_data_preparation` (Banking77, CLINC150) | done | yes |
-| `02_embedding_classifier` | done | full run completed |
-| `03_prompted_llm` | done | full run completed |
-| `04_prompted_slm` | done | full run completed |
-| `05_qlora_finetuning` (QLoRA training + inference) | done | not yet |
-| `06_distillation` | done | not yet |
-| `07_summary_routing` | done | not yet |
-| `08_confidence_cascade` | done | not yet |
-| `09_router_comparison` | done | not yet |
+    **Banking77**
+
+    - **Embedding:** validation model load 3.73 s and fit 2.19 s; test model load 4.63 s with the saved classifier (no fit).
+    - **Prompted LLM:** validation downloaded 9 model files in 4 min 21 s; initialization and few-shot setup were not separately timed. Test model load was 3.34 s and setup was under 10 ms.
+    - **Prompted SLM:** model load was not separately timed; few-shot setup was under 10 ms for validation and test.
+
+    **CLINC150**
+
+    - **Embedding:** validation model load 3.51 s and fit 700 ms; test model load 3.01 s with the saved classifier (no fit).
+    - **Prompted LLM:** validation model load was 3.02 s and test model load was 2.57 s; setup was under 10 ms for both.
+    - **Prompted SLM:** model load was not separately timed; few-shot setup was under 10 ms for validation and test.
+
+    The prompted LLM and SLM use few-shot examples and are not fine-tuned. The SLM runner does not separately time model
+    loading.
+
+??? note "Timing definitions"
+
+    - **Model load (`model_load_time_s`):** Time to initialize or load the encoder or language model; includes a model download on a cache miss.
+    - **Fit/setup (`fit_time_s`):** Embedding training time, or few-shot setup for prompted LLM/SLM; this is not language-model weight training. `null` when reusing a fitted embedding classifier.
+    - **Inference (`inference_time_s`):** Elapsed time measured around `router.route`; excludes data loading and saving predictions.
+    - **Average (`avg_inference_time_per_utterance_s`):** Mean of individual per-input latency measurements.
+
+??? note "Checkpoint and resume"
+
+    The shared runner flushes each completed prediction to a `*.checkpoint.jsonl` file beside its output. Rerunning the
+    same command resumes at the first incomplete input; retained complete checkpoints also prevent completed inference
+    stages from running again. The router is still initialized and any setup or fitting happens before the checkpoint is
+    read. Checkpoints are matched against the ordered training and inference data and router settings. A mismatch stops
+    with an error instead of mixing results; remove the checkpoint file to start that run fresh.
+
+??? note "Implementation status"
+
+    Code is implemented for `01_data_preparation` through `09_router_comparison`.
+
+    **Real-model runs complete:** data preparation, embedding classifier, prompted LLM, and prompted SLM.
+
+    **Pending:** QLoRA fine-tuning, distillation, summary routing, confidence cascade, and final router comparison.
