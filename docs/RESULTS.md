@@ -29,16 +29,31 @@ Each run prints phase durations and stores them in the prediction JSON sidecar. 
 
 ### Measurements
 
-| Router | Dataset / split | Model load | Training / setup | Inference total | Average per utterance |
-|---|---|---|---|---|---|
-| Embedding | Banking77 / validation | 3.73s | 2.19s | 3.86s | 0.003772s |
-| Embedding | Banking77 / test (saved classifier) | 4.63s | Not run | 10.94s | 0.003549s |
-| Embedding | CLINC150 / validation | 3.51s | 0.70s | 2.28s | 0.003788s |
-| Embedding | CLINC150 / test (saved classifier) | 3.01s | Not run | 3.29s | 0.003654s |
-| Prompted LLM | Banking77 / validation (initial uncached run) | 4m21s to fetch 9 model files; initialization not separately timed | Not separately timed | 769s (progress: 12m49s) | 0.767238s |
-| Prompted LLM | Banking77 / test | 3.34s | <0.01s | 2,811.59s (progress: 4,219s) | 0.912762s |
-| Prompted LLM | CLINC150 / validation | 3.02s | <0.01s | 348.81s | 0.581269s |
-| Prompted LLM | CLINC150 / test | 2.57s | <0.01s | 510.92s | 0.567608s |
+#### Inference by split
+
+| Router | Dataset / split | Inference total | Average per utterance |
+|---|---|---|---|
+| Embedding | Banking77 / validation | 3.86s | 0.003772s |
+| Embedding | Banking77 / test (saved classifier) | 10.94s | 0.003549s |
+| Embedding | CLINC150 / validation | 2.28s | 0.003788s |
+| Embedding | CLINC150 / test (saved classifier) | 3.29s | 0.003654s |
+| Prompted LLM | Banking77 / validation (initial uncached run) | 769s (progress: 12m49s) | 0.767238s |
+| Prompted LLM | Banking77 / test | 2,811.59s (progress: 4,219s) | 0.912762s |
+| Prompted LLM | CLINC150 / validation | 348.81s | 0.581269s |
+| Prompted LLM | CLINC150 / test | 510.92s | 0.567608s |
+
+#### Model load and training
+
+| Router | Dataset / split | Model load | Training / setup |
+|---|---|---|---|
+| Embedding | Banking77 / validation | 3.73s | 2.19s |
+| Embedding | Banking77 / test (saved classifier) | 4.63s | Not run |
+| Embedding | CLINC150 / validation | 3.51s | 0.70s |
+| Embedding | CLINC150 / test (saved classifier) | 3.01s | Not run |
+| Prompted LLM | Banking77 / validation (initial uncached run) | 4m21s to fetch 9 model files; initialization not separately timed | Not separately timed |
+| Prompted LLM | Banking77 / test | 3.34s | <0.01s |
+| Prompted LLM | CLINC150 / validation | 3.02s | <0.01s |
+| Prompted LLM | CLINC150 / test | 2.57s | <0.01s |
 
 The Banking77 test progress bar elapsed time (4,219s) differs from its `inference_time_s` metadata (2,811.59s); both values are retained as recorded.
 Embedding classifier training took 2.19s for Banking77 and 0.70s for CLINC150, 2.89s total across both datasets. The prompted LLM is not trained; its setup time is few-shot example selection.

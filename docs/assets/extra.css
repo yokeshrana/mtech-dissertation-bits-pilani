@@ -20,7 +20,7 @@
 }
 
 /* ---------- layout & type ---------- */
-.md-grid { max-width: 1320px; }
+.md-grid { max-width: 1600px; }
 .md-typeset { font-size: .8rem; line-height: 1.7; }
 .md-typeset h1 { font-weight: 800; letter-spacing: -.02em; color: var(--md-default-fg-color); margin-bottom: .6em; }
 .md-typeset h2 { font-weight: 700; letter-spacing: -.01em; margin-top: 2em; padding-bottom: .3em; border-bottom: 1px solid var(--ar-line); }
@@ -36,7 +36,7 @@
 
 /* ---------- tables: full width, aligned, readable ---------- */
 .md-typeset__table { width: 100%; }
-.md-typeset__scrollwrap { margin: 1em 0; }
+.md-typeset__scrollwrap { margin: 1em 0; overflow-x: auto; }
 .md-typeset__table { padding: 0; display: block; }
 .md-typeset table:not([class]) {
   display: table; width: 100%; font-size: .74rem;
@@ -44,9 +44,15 @@
 }
 .md-typeset table:not([class]) th {
   background: var(--ar-soft); color: var(--md-default-fg-color);
-  font-weight: 650; border-bottom: 1px solid var(--ar-line); white-space: nowrap;
+  font-weight: 650; border-bottom: 1px solid var(--ar-line);
 }
 .md-typeset table:not([class]) td { vertical-align: top; border-top: 1px solid var(--ar-line); }
+.md-typeset h4#inference-by-split + .md-typeset__scrollwrap table,
+.md-typeset h4#model-load-and-training + .md-typeset__scrollwrap table { table-layout: fixed; }
+.md-typeset h4#inference-by-split + .md-typeset__scrollwrap table th,
+.md-typeset h4#inference-by-split + .md-typeset__scrollwrap table td,
+.md-typeset h4#model-load-and-training + .md-typeset__scrollwrap table th,
+.md-typeset h4#model-load-and-training + .md-typeset__scrollwrap table td { overflow-wrap: anywhere; }
 .md-typeset table:not([class]) tr:hover td { background: var(--ar-soft); }
 .md-typeset table:not([class]) td:first-child { font-weight: 550; }
 
