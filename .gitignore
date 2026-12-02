@@ -4,10 +4,7 @@ adapters/
 results/
 # per-module execution logs and transient Hugging Face cache files
 **/logs/
-**/models/huggingface/xet/
-**/models/huggingface/.agent_harnesses.json
-*.incomplete
-**/models/huggingface/hub/.locks/
+**/models/huggingface/
 # documentation build output
 site/
 # python / tooling

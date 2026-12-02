@@ -39,5 +39,4 @@ bash 04_prompted_slm/run.sh
 
 ## Model cache
 
-Model blobs in `04_prompted_slm/models/huggingface/` are tracked with Git LFS. Transient download files and Hugging
-Face's Xet logs are excluded from Git.
+The Hugging Face cache stays in `04_prompted_slm/models/huggingface/` and is excluded from Git.

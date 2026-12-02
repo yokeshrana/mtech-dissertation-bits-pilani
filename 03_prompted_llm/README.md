@@ -24,8 +24,7 @@ None.
 ## Inference
 
 Run every command from the repository root (after `pip install -e .`).
-On first use, the model downloads to `03_prompted_llm/models/huggingface/`; model blobs are tracked with Git LFS.
-Transient download files and Hugging Face's Xet logs are excluded from Git.
+On first use, the model downloads to `03_prompted_llm/models/huggingface/`; this cache stays local and is excluded from Git.
 
 ```bash
 python 03_prompted_llm/run.py --dataset banking77 --split test

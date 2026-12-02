@@ -6,7 +6,7 @@ its `README.md` has the details. `bash run_all.sh` runs all of them. Timings are
 note it on your first run.
 
 Each module's `run.sh` mirrors its output to `logs/` inside that module and retains the ten most recent run logs. Logs
-are gitignored; model blobs in module-local Hugging Face caches are tracked with Git LFS.
+and module-local Hugging Face model caches are gitignored.
 
 <figure class="diagram" markdown>
 ![Pipeline order](assets/diagrams/pipeline.svg)
