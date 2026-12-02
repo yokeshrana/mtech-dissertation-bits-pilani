@@ -8,13 +8,24 @@ the scores of the four letters give the probability of each agent.
 
 Writes results/preds/<dataset>__slm_prompted__<split>__last.npz (+ .json).
 """
+import os
+from pathlib import Path
+
 from routing.runner import add_model_args, base_parser, load_config, load_split, prompted_router, route_and_save
+
+
+def configure_model_cache() -> None:
+    cache_dir = Path(__file__).resolve().parent / "models" / "huggingface"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["HF_HOME"] = str(cache_dir)
+    os.environ["HF_HUB_CACHE"] = str(cache_dir / "hub")
 
 
 def main():
     ap = base_parser(__doc__.splitlines()[0])
     add_model_args(ap)
     a = ap.parse_args()
+    configure_model_cache()
     cfg = load_config(a.config)
 
     router, model_name, price_key = prompted_router(cfg, "slm_prompted", a.model)

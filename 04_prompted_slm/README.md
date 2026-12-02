@@ -36,3 +36,8 @@ bash 04_prompted_slm/run.sh
 ## Output
 
 `results/preds/<dataset>__slm_prompted__<split>__last.npz` (+ `.json`).
+
+## Model cache
+
+Model blobs in `04_prompted_slm/models/huggingface/` are tracked with Git LFS. Transient download files and Hugging
+Face's Xet logs are excluded from Git.

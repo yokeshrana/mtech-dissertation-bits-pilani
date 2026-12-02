@@ -5,6 +5,9 @@ its `README.md` has the details. `bash run_all.sh` runs all of them. Timings are
 (7B model ≈ 600 ms/query, 1.5B ≈ 70 ms/query, embedding ≈ 5 ms/query). QLoRA training time has not been measured yet:
 note it on your first run.
 
+Each module's `run.sh` mirrors its output to `logs/` inside that module and retains the ten most recent run logs. Logs
+are gitignored; model blobs in module-local Hugging Face caches are tracked with Git LFS.
+
 <figure class="diagram" markdown>
 ![Pipeline order](assets/diagrams/pipeline.svg)
 </figure>
