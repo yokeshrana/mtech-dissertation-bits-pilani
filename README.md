@@ -80,9 +80,8 @@ All outputs go to `data/` (prepared data and training data), `adapters/` (QLoRA 
 
 ## Documentation
 
-`mkdocs serve`, then open http://127.0.0.1:8000. Pages: dissertation outline, methodology, results, references,
-code structure, getting started, pipeline, command reference, troubleshooting. Published to GitHub Pages by
-`.github/workflows/docs.yml`.
+**https://yokeshrana.github.io/mtech-dissertation-bits-pilani/**: dissertation outline, concepts and theory,
+methodology, results and references, plus how to run the code.
 
 ## Status
 
