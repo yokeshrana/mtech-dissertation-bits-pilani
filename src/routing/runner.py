@@ -6,14 +6,18 @@ results/preds/<dataset>__<router>__<split>__<mode>[__<tag>].npz (+ .json metadat
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import platform
+import time
+from pathlib import Path
 
 import numpy as np
 import yaml
 
 from .backends import MLXBackend
 from .data import load_jsonl
-from .io import peak_rss_mb, pred_path, save_predictions
+from .io import PredictionCheckpoint, peak_rss_mb, pred_path, save_predictions
 from .metrics import accuracy
 from .routers import PromptedRouter
 
@@ -62,23 +66,111 @@ def prompted_router(cfg: dict, router: str, model: str | None = None, adapter: s
     return r, model_name, key
 
 
+def _examples_digest(examples) -> str:
+    digest = hashlib.sha256()
+    for example in examples:
+        serialized = json.dumps(example.to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        digest.update(serialized.encode())
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def _checkpoint_signature(router, a, train, data, model_name: str, price_key: str, mode: str,
+                          conv: bool, adapter: str | None) -> str:
+    settings = {
+        key: getattr(router, key)
+        for key in ("decoding", "shots_per_agent", "seed")
+        if hasattr(router, key)
+    }
+    encoder = getattr(router, "encoder", None)
+    if encoder is not None:
+        settings["encoder"] = getattr(encoder, "name", None)
+    classifier = getattr(router, "clf", None)
+    if classifier is not None and hasattr(classifier, "get_params"):
+        settings["classifier_params"] = classifier.get_params(deep=False)
+    run = {
+        "router": router.name,
+        "dataset": a.dataset,
+        "split": a.split,
+        "mode": mode,
+        "conv": conv,
+        "model": model_name,
+        "adapter": adapter,
+        "price_key": price_key,
+        "tag": a.tag,
+        "settings": settings,
+        "train_digest": _examples_digest(train),
+        "data_digest": _examples_digest(data),
+    }
+    serialized = json.dumps(run, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(serialized.encode()).hexdigest()
+
+
 def route_and_save(router, a, train, data, model_name: str, price_key: str, mode: str = "last",
-                   conv: bool = False, adapter: str | None = None, fit_router: bool = True):
+                   conv: bool = False, adapter: str | None = None, fit_router: bool = True,
+                   model_load_time_s: float | None = None, fit_time_s: float | None = None):
     """Optionally fit the router, route examples, and save predictions with metadata."""
     if fit_router:
+        fit_started = time.perf_counter()
         router.fit(train)
-    out = router.route(data, mode=mode)
-    y = np.array([e.label for e in data])
-    backend = getattr(router, "backend", None)
-    meta = {
-        "router": router.name, "dataset": a.dataset, "split": a.split, "mode": mode,
-        "input": "conv" if conv else "single", "model": model_name, "adapter": adapter, "price_key": price_key,
-        "n": len(data), "peak_rss_mb": peak_rss_mb(), "peak_model_mem_mb": backend.peak_memory_mb() if backend else None,
-        "machine": platform.platform(), "processor": platform.processor(), "tag": a.tag,
-        "parse_failures": getattr(router, "parse_failures", 0), "decoding": getattr(router, "decoding", None),
-        "shots_per_agent": getattr(router, "shots_per_agent", None),
-    }
+        fit_time_s = time.perf_counter() - fit_started
     path = pred_path(a.out, a.dataset, router.name, a.split, f"conv-{mode}" if conv else mode, a.tag)
-    save_predictions(path, out, y, [e.id for e in data], meta)
-    print(f"{router.name}: n={len(data)} acc={accuracy(out.probs, y):.4f} -> {path}.npz")
+    ids = [e.id for e in data]
+    y = np.array([e.label for e in data])
+    signature = _checkpoint_signature(router, a, train, data, model_name, price_key, mode, conv, adapter)
+    checkpoint_path = Path(f"{path}.checkpoint.jsonl")
+
+    with PredictionCheckpoint(checkpoint_path, signature, ids, y) as checkpoint:
+        resume_from = checkpoint.completed
+        if resume_from:
+            print(f"{router.name}: resuming from {resume_from}/{len(data)} checkpointed inputs")
+        pending = data[resume_from:]
+        if pending:
+            inference_started = time.perf_counter()
+            elapsed_before_resume = checkpoint.elapsed_s
+
+            def save_result(index, probs, latency_s, input_tokens, output_tokens):
+                checkpoint.append(
+                    resume_from + index,
+                    probs,
+                    latency_s,
+                    input_tokens,
+                    output_tokens,
+                    elapsed_before_resume + time.perf_counter() - inference_started,
+                )
+
+            router.route(
+                pending,
+                mode=mode,
+                on_result=save_result,
+                progress_initial=resume_from,
+                progress_total=len(data),
+            )
+        out = checkpoint.to_output()
+        inference_time_s = checkpoint.elapsed_s
+        avg_inference_time_per_utterance_s = float(out.latency_s.mean())
+        backend = getattr(router, "backend", None)
+        meta = {
+            "router": router.name, "dataset": a.dataset, "split": a.split, "mode": mode,
+            "input": "conv" if conv else "single", "model": model_name, "adapter": adapter, "price_key": price_key,
+            "n": len(data), "peak_rss_mb": peak_rss_mb(),
+            "peak_model_mem_mb": backend.peak_memory_mb() if backend else None,
+            "model_load_time_s": model_load_time_s, "fit_time_s": fit_time_s,
+            "inference_time_s": inference_time_s,
+            "avg_inference_time_per_utterance_s": avg_inference_time_per_utterance_s,
+            "machine": platform.platform(), "processor": platform.processor(), "tag": a.tag,
+            "parse_failures": getattr(router, "parse_failures", 0), "decoding": getattr(router, "decoding", None),
+            "shots_per_agent": getattr(router, "shots_per_agent", None),
+        }
+        save_predictions(path, out, y, ids, meta)
+        checkpoint.complete()
+
+    timings = []
+    if model_load_time_s is not None:
+        timings.append(f"model_load={model_load_time_s:.2f}s")
+    if fit_time_s is not None:
+        timings.append(f"fit={fit_time_s:.2f}s")
+    timings.append(f"inference={inference_time_s:.2f}s")
+    timings.append(f"avg_per_utterance={avg_inference_time_per_utterance_s:.3f}s")
+    print(f"{router.name}: {' '.join(timings)} n={len(data)} acc={accuracy(out.probs, y):.4f} -> {path}.npz")
     return path

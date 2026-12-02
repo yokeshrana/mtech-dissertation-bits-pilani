@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Callable, Sequence
 
 import numpy as np
 
@@ -31,11 +31,11 @@ class RouterOutput:
         return self.probs.argmax(axis=1)
 
 
-def _progress(it, desc=""):
+def _progress(it, desc="", initial=0, total=None):
     try:
         from tqdm import tqdm
 
-        return tqdm(it, desc=desc)
+        return tqdm(it, desc=desc, initial=initial, total=total)
     except ImportError:
         return it
 
@@ -50,14 +50,27 @@ class Router(ABC):
     def route_one(self, ex: Example, mode: str) -> tuple[np.ndarray, int, int]:
         """Return (probs[K], input_tokens, output_tokens)."""
 
-    def route(self, examples: Sequence[Example], mode: str = "last", progress: bool = True) -> RouterOutput:
+    def route(
+        self,
+        examples: Sequence[Example],
+        mode: str = "last",
+        progress: bool = True,
+        on_result: Callable[[int, np.ndarray, float, int, int], None] | None = None,
+        progress_initial: int = 0,
+        progress_total: int | None = None,
+    ) -> RouterOutput:
         probs, lat, tin, tout = [], [], [], []
-        it = _progress(examples, self.name) if progress else examples
+        it = _progress(examples, self.name, initial=progress_initial, total=progress_total) if progress else examples
         for ex in it:
             t0 = time.perf_counter()
             p, ti, to = self.route_one(ex, mode)
-            lat.append(time.perf_counter() - t0)
-            probs.append(p), tin.append(ti), tout.append(to)
+            latency = time.perf_counter() - t0
+            lat.append(latency)
+            probs.append(p)
+            tin.append(ti)
+            tout.append(to)
+            if on_result is not None:
+                on_result(len(probs) - 1, p, latency, ti, to)
         return RouterOutput(np.vstack(probs), np.array(lat), np.array(tin), np.array(tout))
 
 

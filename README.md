@@ -99,9 +99,22 @@ bash 03_prompted_llm/run.sh
 bash run_all.sh                          # …or everything in order (several hours on a MacBook)
 ```
 
+### Try the embedding classifier on an utterance
+
+After preparing the datasets, fit and save the Banking77 classifier, then pass a customer message to the inference CLI:
+
+```bash
+python 02_embedding_classifier/run.py --dataset banking77 --split val
+python 02_embedding_classifier/inference.py --dataset banking77 --text "My transfer has not arrived"
+```
+
+The CLI prints the predicted agent and probabilities for all four agents. Use `--dataset clinc150` to load the CLINC150
+classifier instead. See [the embedding classifier guide](02_embedding_classifier/README.md) for model paths and options.
+
 Every `run.sh` reads the optional variables `DATASETS` (default `banking77 clinc150`) and `CONFIG`, plus `BUDGETS`
 (`05`), `N_POOL` (`06`) and `STAGES` (`08`). Outputs go to `data/`, `adapters/` (QLoRA adapters), `results/preds/`,
-`results/tables/` and `results/figures/` — all git-ignored and reproducible.
+`results/tables/` and `results/figures/` — all git-ignored and reproducible. The fitted embedding classifiers are stored
+in `02_embedding_classifier/models/` and tracked with Git LFS.
 
 Full setup, CLI reference and troubleshooting: [Getting started](https://yokeshrana.github.io/mtech-dissertation-bits-pilani/GETTING_STARTED/).
 

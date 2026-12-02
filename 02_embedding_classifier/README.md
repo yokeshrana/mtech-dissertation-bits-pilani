@@ -49,6 +49,14 @@ The command prints the selected agent and the probabilities for all four agents.
 `02_embedding_classifier/models/<dataset>.joblib`; pass `--model-path` to use another location. These files use Joblib
 serialization: only load model files created by this project or another trusted source.
 
+Each split run prints model-load, classifier-fit, inference elapsed time, and average latency per utterance. The
+prediction JSON sidecar records `model_load_time_s`, `fit_time_s`, `inference_time_s`, and
+`avg_inference_time_per_utterance_s`. When `--load-model` is used, `fit_time_s` is `null` because the classifier is
+not refitted.
+
+If a run is interrupted, rerun the same command to resume from its `results/preds/*.checkpoint.jsonl` file.
+Remove the matching checkpoint file to force a fresh inference run.
+
 ## Output
 
 `02_embedding_classifier/models/<dataset>.joblib`: fitted logistic-regression classifier and metadata identifying its
