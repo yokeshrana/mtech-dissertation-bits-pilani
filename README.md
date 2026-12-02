@@ -28,7 +28,7 @@ agent-routing/
 ├── tools/                  run helper, results publishing
 ├── tests/                  unit tests (maths and data logic)
 ├── docs/                   documentation website (MkDocs)
-├── papers/                 the outline's references (bash papers/fetch_papers.sh)
+├── papers/                 PDFs of the outline's references
 └── run_all.sh              runs every technique in order
 ```
 

@@ -1,11 +1,6 @@
 # Papers cited in the dissertation
 
-Reference papers [1]–[12] from the approved Dissertation Outline, plus the two dataset papers.
-Download them all with one command from the project root:
-
-```bash
-bash papers/fetch_papers.sh
-```
+Reference papers [1]–[12] from the approved Dissertation Outline, plus the two dataset papers (PDFs in this folder).
 
 | File | Ref | Paper | Source |
 |---|---|---|---|

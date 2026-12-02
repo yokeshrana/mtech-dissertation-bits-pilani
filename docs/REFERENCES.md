@@ -1,8 +1,7 @@
 # References and how they are used
 
 Each paper from the dissertation outline is listed with one short quotation from its abstract, what this dissertation takes
-from it, and where that idea appears in the project. Quotations are kept short; read the full papers in the `papers/` folder
-(`bash papers/fetch_papers.sh` downloads them).
+from it, and where that idea appears in the project. Quotations are kept short; the full papers are in the `papers/` folder of the repository.
 
 ## At a glance
 

@@ -14,5 +14,4 @@ venv/
 .DS_Store
 # local-only files
 _to_delete/
-papers/*.pdf
 Outline Abstract.pdf
