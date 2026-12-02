@@ -2,8 +2,8 @@
 
 Run the technique folders in order from the repository root, in your activated environment. Each step below is one folder;
 its `README.md` has the details. `bash run_all.sh` runs all of them. Timings are estimates for an Apple-silicon MacBook
-(7B model ≈ 0.6 s/query, 1.5B ≈ 0.07 s, embedding ≈ 5 ms). QLoRA training time has not been measured yet: note it on your
-first run.
+(7B model ≈ 600 ms/query, 1.5B ≈ 70 ms/query, embedding ≈ 5 ms/query). QLoRA training time has not been measured yet:
+note it on your first run.
 
 <figure class="diagram" markdown>
 ![Pipeline order](assets/diagrams/pipeline.svg)
