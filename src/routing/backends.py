@@ -11,6 +11,8 @@ from typing import Sequence
 
 import numpy as np
 
+from .cache import configure_model_cache
+
 
 @dataclass
 class GenResult:
@@ -21,10 +23,12 @@ class GenResult:
 
 class MLXBackend:
     def __init__(self, model: str, adapter_path: str | None = None):
+        configure_model_cache()
         from mlx_lm import load  # imported lazily: only available on macOS
 
         self.name = f"mlx:{model}" + (f"+{adapter_path}" if adapter_path else "")
         self.model, self.tokenizer = load(model, adapter_path=adapter_path)
+        self._choice_ids: dict[tuple[str, ...], list[int]] = {}
 
     def _ids(self, messages: list[dict]) -> list[int]:
         text = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
@@ -46,8 +50,18 @@ class MLXBackend:
         ids = self._ids(messages)
         logits = self.model(mx.array([ids]))[:, -1, :].astype(mx.float32)
         logp = logits - mx.logsumexp(logits, axis=-1, keepdims=True)
-        cids = [self.tokenizer.encode(c, add_special_tokens=False)[0] for c in choices]
+        cids = self._single_token_ids(tuple(choices))
         return np.array(logp[0][mx.array(cids)]).astype(np.float64), len(ids)
+
+    def _single_token_ids(self, choices: tuple[str, ...]) -> list[int]:
+        """Token id of each choice; fails loudly if a choice is not exactly one token or two choices share one."""
+        if choices not in self._choice_ids:
+            encoded = [self.tokenizer.encode(c, add_special_tokens=False) for c in choices]
+            bad = [c for c, e in zip(choices, encoded) if len(e) != 1]
+            if bad or len({e[0] for e in encoded}) != len(choices):
+                raise ValueError(f"choices must be distinct single tokens for this tokenizer: {choices} -> {encoded}")
+            self._choice_ids[choices] = [e[0] for e in encoded]
+        return self._choice_ids[choices]
 
     def peak_memory_mb(self) -> float | None:
         import mlx.core as mx

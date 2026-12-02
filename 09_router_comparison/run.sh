@@ -7,6 +7,7 @@ for ds in $DATASETS; do
     for f in results/preds/${ds}__${router}__test__last*.npz; do
       [ -e "$f" ] || continue
       tag="$(basename "$f" .npz | sed -n 's/.*__test__last__//p')"
+      [[ "$tag" == budget_* ]] && continue                              # label-budget runs: see 06 analysis
       specs+=("$router${tag:+:$tag}")
     done
   done

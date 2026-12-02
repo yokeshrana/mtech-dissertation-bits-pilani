@@ -17,11 +17,11 @@ Technique folders hold all technique-specific code; `src/routing/` holds code sh
 | Technique folder | Files |
 |---|---|
 | `01_data_preparation` | `prepare_data.py`, `dataset_prep.py`, `mapping.py`, `gen_mapping_doc.py` |
-| `02_embedding_classifier` | `embedding_router.py`, `run.py` |
+| `02_embedding_classifier` | `embedding_router.py`, `run.py`, `inference.py` |
 | `03_prompted_llm` | `run.py` |
 | `04_prompted_slm` | `run.py` |
 | `05_qlora_finetuning` | `make_sft_gold.py`, `train.py`, `run.py` |
-| `06_distillation` | `label_with_teacher.py`, `make_sft_distill.py`, `train.py`, `run_student.py` |
+| `06_distillation` | `label_with_teacher.py`, `make_sft_distill.py`, `train.py`, `run_student.py`, `analyze_budget.py` |
 | `07_summary_routing` | `summarize.py`, `route_conversations.py`, `analyze_summary.py` |
 | `08_confidence_cascade` | `cascade.py`, `calibration.py`, `run_cascade.py` |
 | `09_router_comparison` | `compare.py` |
@@ -30,14 +30,15 @@ Every folder also has `README.md` and `run.sh`.
 
 | Shared module (`src/routing/`) | Responsibility |
 |---|---|
-| `schema.py` | `AGENTS` (label order), agent descriptions, `Turn`, `Example`, JSON (de)serialisation |
+| `schema.py` | `AGENTS` (label order), agent cards per dataset (`AGENT_CARDS`), `Turn`, `Example`, JSON (de)serialisation |
 | `data.py` | read / write examples as JSON lines |
 | `prompts.py` | system prompts, input rendering for `last` / `full` / `summary`, few-shot selection, answer parsing, SFT records. **Shared by inference and fine-tuning so prompts match exactly** |
 | `backends.py` | `MLXBackend`: loads a model (and QLoRA adapter) with MLX; generation and next-token letter scores |
-| `routers.py` | `Router` base (`route()` times each query, counts tokens) and `PromptedRouter` |
+| `cache.py` | one local Hugging Face model cache (`models/huggingface/`) for every technique |
+| `routers.py` | `Router` base (`route()` times each query, counts tokens) and `PromptedRouter` (with contextual calibration of letter scores) |
 | `runner.py` | common command-line options, data loading, `route_and_save()` used by every router script |
-| `sft.py` | writing QLoRA training data |
-| `qlora.py` | the single fixed QLoRA configuration (`QLORA_ARGS`), `python -m routing.qlora` |
+| `sft.py` | label-budget subsets shared by gold and distilled students, writing QLoRA training data |
+| `qlora.py` | the single fixed QLoRA configuration (`EPOCHS`, `MIN_ITERS`, `QLORA_ARGS`), `python -m routing.qlora` |
 | `metrics.py` | accuracy, macro-F1, ECE, NLL, temperature scaling, latency summary, cost, McNemar, bootstrap, Wilcoxon, Holm |
 | `io.py` | saving / loading predictions, peak-memory helper, file-name convention |
 | `report.py` | loading predictions by spec (`router:tag`), cost per query, writing result tables |
@@ -142,7 +143,7 @@ of real conversations (see the limitations in [METHODOLOGY.md](METHODOLOGY.md#th
 | To change... | Edit |
 |---|---|
 | intent → agent grouping | `01_data_preparation/mapping.py`, then `python 01_data_preparation/gen_mapping_doc.py`, then re-run everything |
-| number or names of agents | `src/routing/schema.py` (`AGENTS`, `AGENT_DESCRIPTIONS`) and `mapping.py` |
+| number or names of agents | `src/routing/schema.py` (`AGENTS`, `AGENT_CARDS`) and `mapping.py` |
 | prompts | `src/routing/prompts.py` (re-train any QLoRA adapter afterwards: prompts must match training) |
 | models | `configs/config.yaml` |
 | QLoRA settings | `src/routing/qlora.py` → `QLORA_ARGS` (one configuration for every run) |

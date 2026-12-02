@@ -19,6 +19,7 @@ from it, and where that idea appears in the project. Quotations are kept short; 
 | [10] | Guo et al. | temperature scaling, ECE, reliability diagrams | 5 |
 | [11] | Sentence-BERT | frozen sentence encoder for the embedding router | 2 |
 | [12] | Rodrigues and Vas | when a prompted LLM should replace a fine-tuned classifier | 2 |
+| [13] | Zhao et al. (added) | contextual calibration of a prompted model's answer scores | 2, 5 |
 
 ## Routing and cascades
 
@@ -99,7 +100,7 @@ C.-Y. Hsieh et al. *Distilling Step-by-Step! Outperforming Larger Language Model
 
 - **What we take:** small models can be trained from LLM-generated labels and can need far less data than standard training.
   This motivates comparing the distilled student with gold-label students at small label budgets.
-- **Where it is used:** the gold budgets N ∈ {50, 100, 250, 500, 1000} against the distilled student (Objective 3).
+- **Where it is used:** gold and distilled students trained on the same N questions, N ∈ {50, 100, 250, 500, 1000, 3000} (Objective 3).
 - **How we differ:** we distil labels only, not rationales.
 
 ## Efficient fine-tuning
@@ -161,6 +162,19 @@ Conversational Systems.* [arXiv:2608.20371](https://arxiv.org/abs/2608.20371), 2
   framework favours fine-tuned models for stable, well-labelled intent sets and LLMs for changing or label-scarce ones.
 - **Where it is used:** the motivation and discussion for Objective 2 (embedding and QLoRA routers vs the prompted LLM), and
   the label-scarcity angle of Objective 3.
+
+## Added after the outline
+
+### [13] Calibrate Before Use
+
+Z. Zhao, E. Wallace, S. Feng, D. Klein, S. Singh. *Calibrate Before Use: Improving Few-Shot Performance of Language
+Models.* [arXiv:2102.09690](https://arxiv.org/abs/2102.09690), ICML, 2021.
+
+- **What we take:** contextual calibration. A prompted model is biased towards some answers regardless of the input;
+  its answer probabilities for content-free inputs ("N/A") estimate that bias, and dividing by them corrects it.
+- **Where it is used:** the prompted small model (`04_prompted_slm`, `calibrate: true` in the config), which without it
+  answered "A" for most CLINC150 queries; [Methodology](METHODOLOGY.md#prompting-the-language-model-routers).
+- **How we differ:** applied to the four agent letters of a routing prompt, with the same few-shot examples as the query.
 
 ## Datasets
 

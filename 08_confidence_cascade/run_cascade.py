@@ -6,15 +6,17 @@
       --stages embedding slm_qlora:gold_1000 llm_prompted          # choose the stages
 
 1. Temperatures are fitted per stage on validation (as in calibration.py).
-2. Thresholds t1, t2 are tuned on VALIDATION: the cheapest pair within delta of the LLM's accuracy.
+2. Thresholds t1, t2 are tuned on VALIDATION: the cheapest pair within delta of the best single stage on validation
+   (the reference; usually the LLM, but whichever router is most accurate alone).
 3. The tuned cascade is evaluated on TEST: accuracy, cost and latency savings, share of queries per stage,
-   McNemar and bootstrap vs always using the LLM, non-inferiority at delta.
+   McNemar and bootstrap vs the reference and vs always using the LLM, non-inferiority to the reference at delta.
 Writes results/tables/cascade_<dataset>*.{md,csv,json} and results/figures/cascade_pareto_<dataset>.png.
 """
 import argparse
 import csv
 import json
 
+import numpy as np
 import yaml
 
 from routing import metrics as M
@@ -24,9 +26,12 @@ import cascade  # sibling module: the cascade simulation and threshold tuning
 
 
 def build_stages(a, cfg, split, temps=None):
-    stages, temps_out = [], {}
+    stages, temps_out, first = [], {}, None
     for s in cfg["cascade"]["stages"] if not a.stages else a.stages:
         p = load(a.preds, a.dataset, s, split, a.mode)
+        first = first or p
+        if not (np.array_equal(p["ids"], first["ids"]) and np.array_equal(p["y"], first["y"])):
+            raise SystemExit(f"{s} {split} predictions are not over the same examples as {a.stages or cfg['cascade']['stages']}[0]")
         probs = p["probs"]
         if is_one_hot(probs):
             T = 1.0
@@ -45,15 +50,19 @@ def run_cascade(a, cfg):
     delta = a.delta if a.delta is not None else cfg["cascade"]["delta"]
     val_stages, y_val, temps = build_stages(a, cfg, "val")
     th, info = cascade.tune_thresholds(val_stages, y_val, delta)
-    print(f"validation-tuned thresholds {th} (feasible={info['feasible']}, ref acc={info['reference_accuracy']:.4f})")
+    print(f"validation-tuned thresholds {th} (feasible={info['feasible']}, reference={info['reference_stage']} "
+          f"val acc={info['reference_accuracy']:.4f})")
     test_stages, y, _ = build_stages(a, cfg, "test", temps=temps)
     sim = cascade.simulate(test_stages, th)
     res = cascade.summarize(sim, y, len(test_stages))
     llm = test_stages[-1]
-    llm_correct = llm.probs.argmax(1) == y
+    ref = next(st for st in test_stages if st.name == info["reference_stage"])
     casc_correct = sim["pred"] == y
-    mc = M.mcnemar_exact(casc_correct, llm_correct)
-    d = M.paired_bootstrap_diff(casc_correct, llm_correct, cfg["stats"]["n_boot"], seed=3)
+    vs = {}
+    for label, st, seed in (("reference", ref, 3), ("llm", llm, 4)):
+        other = st.probs.argmax(1) == y
+        vs[label] = (M.mcnemar_exact(casc_correct, other),
+                     M.paired_bootstrap_diff(casc_correct, other, cfg["stats"]["n_boot"], seed=seed))
     rows = []
     for st in test_stages:
         rows.append({"system": st.name, "accuracy": float((st.probs.argmax(1) == y).mean()),
@@ -63,13 +72,16 @@ def run_cascade(a, cfg):
                  "cost_per_1k_usd": res["cost_per_1k"], "mean_ms": res["mean_latency_ms"],
                  "stage_fractions": json.dumps([round(f, 3) for f in res["stage_fractions"]])})
     write_table(f"cascade_{a.dataset}", rows)
-    saving = 1 - res["cost_per_1k"] / (llm.cost.mean() * 1000)
-    lat_saving = 1 - res["mean_latency_ms"] / (llm.latency.mean() * 1e3)
-    stat = {
-        "cost_saving_vs_llm": saving, "latency_saving_vs_llm": lat_saving,
-        "acc_diff_vs_llm": d["diff"], "acc_diff_ci95": [d["lo"], d["hi"]], "mcnemar_p": mc["p"],
-        "non_inferior_at_delta": bool(d["lo"] > -delta), "delta": delta,
-    }
+    stat = {"reference_stage": ref.name, "delta": delta, "thresholds": th}
+    for label, st in (("reference", ref), ("llm", llm)):
+        mc, d = vs[label]
+        stat.update({
+            f"cost_saving_vs_{label}": 1 - res["cost_per_1k"] / (st.cost.mean() * 1000),
+            f"latency_saving_vs_{label}": 1 - res["mean_latency_ms"] / (st.latency.mean() * 1e3),
+            f"acc_diff_vs_{label}": d["diff"], f"acc_diff_vs_{label}_ci95": [d["lo"], d["hi"]],
+            f"mcnemar_p_vs_{label}": mc["p"],
+        })
+    stat["non_inferior_to_reference_at_delta"] = bool(vs["reference"][1]["lo"] > -delta)
     print(json.dumps(stat, indent=2))
     (TABLES / f"cascade_{a.dataset}_stats.json").write_text(json.dumps(stat, indent=2))
     sweep = cascade.sweep(test_stages, y)

@@ -6,13 +6,69 @@ from dataclasses import dataclass, field
 # Specialist agents named in the dissertation outline (payments, disputes,
 # account access, general help). Order defines label indices everywhere.
 AGENTS: list[str] = ["payments", "disputes", "account_access", "general_help"]
+K = len(AGENTS)
+
+# Agent cards: what each specialist agent handles, written per dataset from the intent mapping in
+# 01_data_preparation/mapping.py. A production router has the same information (each agent's remit), and a
+# prompted model cannot otherwise know how the study groups arguable intents. Keep these in sync with mapping.py.
+AGENT_CARDS: dict[str, dict[str, str]] = {
+    "banking77": {
+        "payments": (
+            "sending, receiving or cancelling transfers and when they arrive; topping up (by card, bank transfer, "
+            "cash or cheque, automatic top-up), top-up limits, verifying a top-up and failed or reverted top-ups; card payments, "
+            "transfers and cash withdrawals that are pending, declined or failed; fees charged on transfers, "
+            "top-ups, card payments or cash withdrawals; balance not updated after a transfer or deposit; "
+            "beneficiaries that are not allowed"
+        ),
+        "disputes": (
+            "card payments, cash withdrawals or direct debits the customer does not recognise; a payment charged "
+            "twice or an extra charge on the statement; wrong amount of cash received; wrong exchange rate applied "
+            "to a payment or withdrawal; requesting a refund or a refund not showing up; a reverted card payment; "
+            "a compromised card"
+        ),
+        "account_access": (
+            "activating or linking a card; a card, contactless or virtual card that does not work; a card "
+            "swallowed by an ATM; a lost or stolen card or phone; changing the PIN, a blocked PIN or a forgotten "
+            "passcode; verifying identity or source of funds and why it is needed; editing personal details; "
+            "closing the account"
+        ),
+        "general_help": (
+            "getting a physical, virtual, disposable or spare card and when it will arrive; a card about to "
+            "expire; where the card is accepted, Apple Pay or Google Pay, ATM support, supported countries and "
+            "currencies, Visa or Mastercard; exchanging currency in the app, exchange rates and exchange fees in "
+            "general; age limits; "
+            "disposable card limits"
+        ),
+    },
+    "clinc150": {
+        "payments": (
+            "making a transfer; paying a bill, the bill balance, when a bill is due and the minimum payment; "
+            "ordering checks; a card that was declined"
+        ),
+        "disputes": "reporting fraud or suspicious activity on an account or card",
+        "account_access": (
+            "a blocked account or freezing an account; changing the PIN; reporting a lost card; a damaged card "
+            "or getting a new card; the status of a card or account application"
+        ),
+        "general_help": (
+            "account balance and recent transactions; spending history; interest rates, APR and international "
+            "fees; routing numbers; credit score and how to improve it; credit limit and changing it; rewards "
+            "balance and redeeming rewards; card expiration date; how long a replacement card takes"
+        ),
+    },
+}
+# Short, dataset-independent descriptions (first prompt version, kept as the "descv1" baseline results).
 AGENT_DESCRIPTIONS: dict[str, str] = {
     "payments": "payments, transfers, top-ups, fees, and pending or failed transactions",
     "disputes": "unrecognised or duplicate charges, refunds, fraud, and wrong amounts",
     "account_access": "PIN or passcode, card activation or blocking, identity verification, and account changes",
     "general_help": "general product information, card ordering and delivery, rates, limits, and how-to questions",
 }
-K = len(AGENTS)
+
+
+def agent_card(dataset: str) -> dict[str, str]:
+    """Agent descriptions shown to prompted routers for `dataset` (falls back to the short descriptions)."""
+    return AGENT_CARDS.get(dataset, AGENT_DESCRIPTIONS)
 
 
 @dataclass

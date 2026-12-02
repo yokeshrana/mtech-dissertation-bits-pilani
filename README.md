@@ -112,7 +112,7 @@ The CLI prints the predicted agent and probabilities for all four agents. Use `-
 classifier instead. See [the embedding classifier guide](02_embedding_classifier/README.md) for model paths and options.
 
 Every `run.sh` reads the optional variables `DATASETS` (default `banking77 clinc150`) and `CONFIG`, plus `BUDGETS`
-(`05`), `N_POOL` (`06`) and `STAGES` (`08`). Outputs go to `data/`, `adapters/` (QLoRA adapters), `results/preds/`,
+and `N_POOL` (`02`, `05`, `06`) and `STAGES` (`08`). Outputs go to `data/`, `adapters/` (QLoRA adapters), `results/preds/`,
 `results/tables/` and `results/figures/` — all git-ignored and reproducible. The fitted embedding classifiers are stored
 in `02_embedding_classifier/models/` and tracked with Git LFS.
 

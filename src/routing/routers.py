@@ -1,6 +1,7 @@
 """Shared router classes: the Router base (timing + token counting) and PromptedRouter.
 
-PromptedRouter serves the prompted SLM (04_prompted_slm), the QLoRA SLM (03, 05) and the prompted LLM (04, 06).
+PromptedRouter serves the prompted LLM (03_prompted_llm, 06_distillation teacher, 07_summary_routing), the prompted
+SLM (04_prompted_slm) and the QLoRA SLM (05_qlora_finetuning, 06_distillation student).
 The embedding router is technique-specific and lives in 02_embedding_classifier.
 A router maps an Example to a probability vector over AGENTS. `route()` also records
 per-query latency and input/output token counts for the cost/latency analysis.
@@ -16,7 +17,7 @@ import numpy as np
 
 from .backends import MLXBackend
 from .prompts import LETTERS, build_messages, parse_agent, select_shots
-from .schema import AGENTS, K, Example
+from .schema import AGENTS, K, Example, single_turn
 
 
 @dataclass
@@ -83,28 +84,49 @@ class PromptedRouter(Router):
 
     decoding='json'   : structured output, one-hot probabilities (confidence not available)
     decoding='letter' : single next-token scoring over the agent letters -> probabilities
+    calibrate=True    : contextual calibration (Zhao et al., 2021) of letter scores. Small models prefer some
+                        letters regardless of the question (e.g. always "A"); the letter probabilities for
+                        content-free inputs estimate that prior, and every answer is divided by it.
     """
+
+    CONTENT_FREE = ("N/A", "[MASK]", "")
 
     def __init__(
         self, backend: MLXBackend, name: str, shots_per_agent: int = 0,
-        decoding: str = "json", seed: int = 0,
+        decoding: str = "json", seed: int = 0, calibrate: bool = False,
     ):
+        if calibrate and decoding != "letter":
+            raise ValueError("contextual calibration needs letter decoding")
         self.backend, self.name = backend, name
         self.shots_per_agent, self.decoding, self.seed = shots_per_agent, decoding, seed
+        self.calibrate = calibrate
         self.shots: list[Example] = []
+        self.letter_prior: np.ndarray | None = None
         self.parse_failures = 0
 
     def fit(self, train: Sequence[Example]) -> "PromptedRouter":
         if self.shots_per_agent > 0:
             self.shots = select_shots(train, self.shots_per_agent, self.seed)
+        if self.calibrate:
+            dataset = train[0].source if train else ""
+            priors = [self._letter_probs(single_turn("content-free", text, 0, source=dataset), "last")[0]
+                      for text in self.CONTENT_FREE]
+            self.letter_prior = np.mean(priors, axis=0)
         return self
 
+    def _letter_probs(self, ex: Example, mode: str) -> tuple[np.ndarray, int]:
+        lp, n_in = self.backend.choice_logprobs(build_messages(ex, mode, self.decoding, self.shots), LETTERS)
+        p = np.exp(lp - lp.max())
+        return p / p.sum(), n_in
+
     def route_one(self, ex: Example, mode: str):
-        msgs = build_messages(ex, mode, self.decoding, self.shots)
         if self.decoding == "letter":
-            lp, n_in = self.backend.choice_logprobs(msgs, LETTERS)
-            p = np.exp(lp - lp.max())
-            return p / p.sum(), n_in, 1
+            p, n_in = self._letter_probs(ex, mode)
+            if self.letter_prior is not None:
+                p = p / self.letter_prior
+                p = p / p.sum()
+            return p, n_in, 1
+        msgs = build_messages(ex, mode, self.decoding, self.shots)
         res = self.backend.generate(msgs, max_tokens=24)
         k = parse_agent(res.text)
         if k is None:

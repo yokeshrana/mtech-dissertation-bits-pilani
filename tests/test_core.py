@@ -168,3 +168,57 @@ def test_cascade_costs_and_monotonicity():
 # ----------------------------------------------------------- offline backend + pipeline
 
 
+
+
+def test_cascade_reference_is_best_single_stage_not_last():
+    """When a cheap stage beats the LLM, the cascade is judged against that stage, not the weaker LLM."""
+    rng = np.random.default_rng(2)
+    y = rng.integers(0, 4, 3000)
+    stages = [_stage("emb", 0.95, 0.95, 0.5, 0.001, y, seed=1),
+              _stage("slm", 0.80, 0.9, 0.5, 0.01, y, seed=2),
+              _stage("llm", 0.78, 1.0, 1.0, 0.1, y, seed=3)]
+    th, info = cas.tune_thresholds(stages, y, delta=0.01)
+    assert info["reference_stage"] == "emb"
+    assert info["reference_accuracy"] == pytest.approx((stages[0].probs.argmax(1) == y).mean())
+    assert (cas.simulate(stages, th)["pred"] == y).mean() >= info["reference_accuracy"] - 0.01 - 1e-9
+
+
+# ------------------------------------------------------------ label budgets and QLoRA schedule
+
+
+def test_budget_subsets_are_nested_and_shared():
+    from routing.sft import budget_subset
+
+    train = toy_examples(n_per_agent=50)
+    small, large = budget_subset(train, 20, 100, seed=42), budget_subset(train, 60, 100, seed=42)
+    assert [e.id for e in large[:20]] == [e.id for e in small]          # nested
+    assert {e.id for e in large} <= {e.id for e in train[:100]}         # drawn from the labelling pool only
+    assert [e.id for e in budget_subset(train, 20, 100, seed=42)] == [e.id for e in small]  # deterministic
+    with pytest.raises(ValueError):
+        budget_subset(train, 101, 100)
+
+
+def test_qlora_schedule_is_epoch_based():
+    from routing import qlora
+
+    batch = qlora.QLORA_ARGS["batch-size"]
+    assert qlora.schedule(10)["iters"] == qlora.MIN_ITERS                       # floor for tiny budgets
+    big = qlora.schedule(3000)
+    assert big["iters"] == int(np.ceil(qlora.EPOCHS * 3000 / batch))            # same epochs for every budget
+    assert big["save-every"] == big["iters"]
+
+
+# ------------------------------------------------------------------ agent cards
+
+
+def test_agent_cards_cover_every_agent_and_are_used_per_dataset():
+    from routing.prompts import prompt_digest, system_prompt
+    from routing.schema import AGENT_CARDS, AGENT_DESCRIPTIONS
+
+    for dataset, card in AGENT_CARDS.items():
+        assert set(card) == set(AGENTS) and dataset in ("banking77", "clinc150")
+    assert system_prompt("letter", "banking77") != system_prompt("letter", "clinc150")
+    assert AGENT_DESCRIPTIONS["payments"] in system_prompt("json", "unknown")    # fallback
+    ex = single_turn("x", "my card was declined", 0, source="clinc150")
+    assert build_messages(ex, "last", "letter")[0]["content"] == system_prompt("letter", "clinc150")
+    assert prompt_digest("json", "banking77") != prompt_digest("json", "clinc150")

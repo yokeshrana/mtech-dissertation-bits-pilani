@@ -58,19 +58,22 @@ part of the gap between prompted and trained routers comes from the mapping, not
 ## Step 3 · QLoRA on gold labels — `05_qlora_finetuning`
 
 ```bash
-bash 05_qlora_finetuning/run.sh                                        # budgets 50, 100, 250, 500, 1000
+bash 05_qlora_finetuning/run.sh                                        # budgets 50, 100, 250, 500, 1000, 3000
 BUDGETS="100 500" DATASETS=banking77 bash 05_qlora_finetuning/run.sh   # a subset
 ```
-For each budget N: build training data → train an adapter → inference tagged `gold_N`. The QLoRA settings are fixed in
-`src/routing/qlora.py`. If `mlx_lm` rejects a flag, run `python -m mlx_lm lora --help` and update `QLORA_ARGS` once.
+For each budget N: build training data from the N questions of that budget → train an adapter for 3 epochs → inference
+tagged `gold_N`. The QLoRA settings are fixed in `src/routing/qlora.py`. If `mlx_lm` rejects a flag, run
+`python -m mlx_lm lora --help` and update `QLORA_ARGS` once.
 
 ## Step 4 · Distillation — `06_distillation`
 
 ```bash
-bash 06_distillation/run.sh          # teacher labels 3,000 questions (≈ 30 min for Banking77), then train the student
+bash 06_distillation/run.sh          # teacher labels 3,000 questions (≈ 30 min for Banking77), one student per budget
 ```
-Report `teacher_agreement_with_gold` from `data/sft/<dataset>/distill_3000/info.json`. Requires data prepared with
-version 0.1.1 or later (shuffled splits).
+For each budget N the student is trained on the same N questions as `gold_N`, with the teacher's labels. The last step,
+`analyze_budget.py`, puts gold students, distilled students, the embedding classifier at N (`embedding:budget_N`, from
+`02_embedding_classifier/run.sh`) and the teacher in one table and figure. `teacher_agreement_with_gold` is in
+`data/sft/<dataset>/distill_N/info.json`. Requires data prepared with version 0.1.1 or later (shuffled splits).
 
 ## Step 5 · Summary-conditioned routing — `07_summary_routing`
 

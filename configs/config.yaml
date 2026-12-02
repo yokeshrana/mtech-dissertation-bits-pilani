@@ -20,7 +20,7 @@ models:
 
 routers:
   llm_prompted:  {shots_per_agent: 5, decoding: json}
-  slm_prompted:  {shots_per_agent: 3, decoding: letter}
+  slm_prompted:  {shots_per_agent: 3, decoding: letter, calibrate: true}   # contextual calibration
   slm_qlora:     {shots_per_agent: 0, decoding: letter}
   embedding:     {C: 10.0}
 

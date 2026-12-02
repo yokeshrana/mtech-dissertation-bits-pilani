@@ -20,6 +20,9 @@ class SentenceEncoder:
     """Frozen pretrained sentence encoder (Sentence-BERT family), on the Apple-silicon GPU (MPS) when available."""
 
     def __init__(self, model: str = "sentence-transformers/all-MiniLM-L6-v2"):
+        from routing.cache import configure_model_cache
+
+        configure_model_cache()
         import torch
         from sentence_transformers import SentenceTransformer  # lazy
 

@@ -1,5 +1,7 @@
 """08_confidence_cascade: confidence-based cascade (embedding -> small model -> LLM), simulated from saved predictions.
 
+Stages are ordered by cost. Thresholds are tuned on validation against the best single stage (see tune_thresholds).
+
 Every stage's predictions are computed independently for all queries; the cascade then
 decides per query where to stop. Cost/latency of a query = sum over the stages that were
 actually invoked (a sequential cascade pays for every stage it tried).
@@ -50,8 +52,8 @@ def summarize(sim: dict[str, np.ndarray], y: np.ndarray, n_stages: int) -> dict:
     }
 
 
-def threshold_grid(lo: float = 0.4, hi: float = 1.0, step: float = 0.02) -> np.ndarray:
-    # values above 1 mean "never accept at this stage"
+def threshold_grid(lo: float = 0.26, hi: float = 1.0, step: float = 0.02) -> np.ndarray:
+    # 4 agents => top-label confidence is always >= 0.25; values above 1 mean "never accept at this stage"
     return np.append(np.arange(lo, hi + 1e-9, step), 1.01)
 
 
@@ -67,13 +69,24 @@ def sweep(stages: list[Stage], y: np.ndarray, grid: np.ndarray | None = None) ->
     return rows
 
 
+def best_single_stage(stages: list[Stage], y: np.ndarray) -> int:
+    """Index of the most accurate stage on its own (ties -> the cheaper, i.e. earlier, stage)."""
+    accs = [float((st.probs.argmax(1) == y).mean()) for st in stages]
+    return int(np.argmax(accs))
+
+
 def tune_thresholds(val_stages: list[Stage], y_val: np.ndarray, delta: float = 0.01,
                     grid: np.ndarray | None = None) -> tuple[list[float], dict]:
-    """Cheapest thresholds whose validation accuracy is within `delta` of the last stage
-    (the LLM). Falls back to the most accurate setting if none is feasible."""
+    """Cheapest thresholds whose validation accuracy is within `delta` of the BEST single stage on validation.
+
+    The reference is the most accurate stage alone, not the last one: the last stage (the LLM) is the most expensive
+    but need not be the most accurate, and a cascade judged against a weaker reference could simply stop at stage 1.
+    Falls back to the most accurate setting if none is feasible."""
     rows = sweep(val_stages, y_val, grid)
-    ref = float((val_stages[-1].probs.argmax(1) == y_val).mean())
+    ref_stage = best_single_stage(val_stages, y_val)
+    ref = float((val_stages[ref_stage].probs.argmax(1) == y_val).mean())
     feasible = [r for r in rows if r["accuracy"] >= ref - delta]
     best = min(feasible, key=lambda r: (r["cost_per_1k"], -r["accuracy"])) if feasible else max(
         rows, key=lambda r: (r["accuracy"], -r["cost_per_1k"]))
-    return best["thresholds"], {**best, "reference_accuracy": ref, "feasible": bool(feasible)}
+    return best["thresholds"], {**best, "reference_accuracy": ref, "reference_stage": val_stages[ref_stage].name,
+                                "feasible": bool(feasible)}

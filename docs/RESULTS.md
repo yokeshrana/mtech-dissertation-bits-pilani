@@ -5,8 +5,12 @@ The test predictions also support quality, calibration, resource, and paired-com
 QLoRA and the later experiments remain pending.
 
 !!! info "Study status"
-    Prompted SLM inference is complete. QLoRA fine-tuning, distillation, summary routing, confidence cascade, and the
-    final router comparison are pending.
+    The prompted LLM and prompted SLM results on this page come from the first prompt version (`descv1`): four short
+    agent descriptions shared by both datasets and uncalibrated letter scores. Error analysis of these runs led to two
+    changes, agent cards per dataset and contextual calibration of the small model's letter scores
+    ([Methodology](METHODOLOGY.md#prompting-the-language-model-routers)); runs with the revised prompts are pending and
+    will be reported next to these as the `descv1` baseline. QLoRA fine-tuning, distillation, summary routing,
+    confidence cascade, and the final router comparison are pending.
 
 ## Inference latency
 
@@ -31,6 +35,15 @@ while the recorded inference duration was 2,811.59 s; the table uses the recorde
 On the current test predictions, accuracy for the embedding classifier, prompted LLM, and prompted SLM is 95.3%, 77.9%,
 and 71.9% on Banking77, and 96.8%, 82.9%, and 44.7% on CLINC150, respectively. These are interim results; QLoRA
 predictions are not yet available.
+
+Two patterns in the errors of the first prompt version:
+
+- **Prompted LLM:** the least accurate intents are mostly those listed as arguable in the
+  [intent mapping](INTENT_MAPPING.md): on Banking77 `get_physical_card` (0% correct), `contactless_not_working`,
+  `virtual_card_not_working`, `declined_card_payment` and `card_swallowed`; on CLINC150 `transactions` (17%), which the
+  short `payments` description ("pending or failed transactions") pointed to the wrong agent.
+- **Prompted SLM on CLINC150:** 681 of 900 test queries were routed to `payments` (option "A"), against 210 true
+  `payments` queries. The low accuracy, and macro-F1 above accuracy, come from this letter bias.
 
 ??? note "Additional quality and resource metrics"
 
@@ -64,9 +77,9 @@ predictions are not yet available.
 ??? note "Research questions and upcoming results"
 
     - **Router comparison (RQ1):** the final comparison will add QLoRA results to the current three-router test results.
-    - **Distillation and label scarcity (RQ2):** `gold_N` and `distill_M` comparison rows test whether a distilled small model can match its teacher.
+    - **Distillation and label scarcity (RQ2):** for each label budget N, `distill_<dataset>` compares the gold student, the distilled student (same N questions, teacher labels), the embedding classifier and the teacher.
     - **Summary vs. full history (RQ3):** `summary_<dataset>_<router>` and `_tests` compare accuracy, input tokens, and latency.
-    - **Calibration and cascade (RQ4):** `calibration_<dataset>`, `cascade_<dataset>`, and figures evaluate reliability, cost, and latency.
+    - **Calibration and cascade (RQ4):** `calibration_<dataset>`, `cascade_<dataset>`, and figures evaluate reliability, cost, and latency against the best single router.
 
     Metric definitions, statistical tests, and validity limitations are described in [Methodology](METHODOLOGY.md).
 
@@ -86,8 +99,8 @@ predictions are not yet available.
     - **Prompted LLM:** validation model load was 3.02 s and test model load was 2.57 s; setup was under 10 ms for both.
     - **Prompted SLM:** model load was not separately timed; few-shot setup was under 10 ms for validation and test.
 
-    The prompted LLM and SLM use few-shot examples and are not fine-tuned. The SLM runner does not separately time model
-    loading.
+    The prompted LLM and SLM use few-shot examples and are not fine-tuned. In these runs the SLM runner did not time model
+    loading; every language-model run now records it.
 
 ??? note "Timing definitions"
 
@@ -101,7 +114,7 @@ predictions are not yet available.
     The shared runner flushes each completed prediction to a `*.checkpoint.jsonl` file beside its output. Rerunning the
     same command resumes at the first incomplete input; retained complete checkpoints also prevent completed inference
     stages from running again. The router is still initialized and any setup or fitting happens before the checkpoint is
-    read. Checkpoints are matched against the ordered training and inference data and router settings. A mismatch stops
+    read. Checkpoints are matched against the ordered training and inference data, router settings and a hash of the system prompt. A mismatch stops
     with an error instead of mixing results; remove the checkpoint file to start that run fresh.
 
 ??? note "Implementation status"

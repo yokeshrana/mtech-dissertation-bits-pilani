@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.0 — 03 Dec 2026
+
+- **Agent cards:** prompted routers see a description of each agent written per dataset from the intent mapping
+  (`AGENT_CARDS` in `schema.py`), instead of four short descriptions shared by both datasets. First-version results
+  are kept as the `descv1` baseline. Run checkpoints now include a hash of the system prompt.
+- **Contextual calibration** of the prompted small model's letter scores (`calibrate: true`), removing its bias towards
+  option "A"; the letter prior is saved in each run's metadata. Letters are checked to be distinct single tokens.
+- **QLoRA training length** is fixed in epochs (3, at least 100 steps) instead of 600 steps for every budget; each
+  adapter records its settings in `training.json`.
+- **Label budgets:** N ∈ {50, 100, 250, 500, 1000, 3000}. Gold and distilled students use the same N questions
+  (`routing.sft.budget_subset`); distillation runs every budget; the embedding classifier is also trained at each N
+  (`--budget`). New `06_distillation/analyze_budget.py`: label-budget table, paired tests and figure.
+- **Cascade:** thresholds are tuned against the best single stage on validation (not always the LLM); test results are
+  reported against that reference and against the LLM. Threshold grid starts at 0.26.
+- **Measurement:** one untimed warm-up query per run; model load time recorded for every language-model run; one shared
+  model cache `models/huggingface/` for all techniques.
+- **Fixes:** `08_confidence_cascade/run.sh` with no QLoRA stage; stale docstrings; label-budget runs excluded from the
+  final comparison table. Tests: 16.
+
 ## 0.4.0 — 02 Dec 2026
 
 - **Restructured:** one top-level folder per technique, numbered in run order (`01_data_preparation` … `09_router_comparison`).

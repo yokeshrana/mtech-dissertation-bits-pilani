@@ -32,7 +32,7 @@ agent-routing/
 | `03_prompted_llm` | 2 | none | `python 03_prompted_llm/run.py --dataset banking77 --split test` |
 | `04_prompted_slm` | 2 | none | `python 04_prompted_slm/run.py --dataset banking77 --split test` |
 | `05_qlora_finetuning` | 2, 3 | `make_sft_gold.py --n 500` → `train.py` | `run.py --adapter adapters/banking77_gold_500 --tag gold_500` |
-| `06_distillation` | 3 | `label_with_teacher.py` → `make_sft_distill.py` → `train.py` | `run_student.py --adapter adapters/banking77_distill_3000 --tag distill_3000` |
+| `06_distillation` | 3 | `label_with_teacher.py` → `make_sft_distill.py --n 500` → `train.py` | `run_student.py --adapter adapters/banking77_distill_500 --tag distill_500`, `analyze_budget.py` |
 | `07_summary_routing` | 4 | none | `summarize.py` → `route_conversations.py --mode last\|full\|summary` → `analyze_summary.py` |
 | `08_confidence_cascade` | 5 | temperatures and thresholds fitted on validation | `calibration.py`, `run_cascade.py` |
 | `09_router_comparison` | 2, 3 | none | `compare.py` |
@@ -72,5 +72,5 @@ bash run_all.sh                    # everything, 01 → 09
 ```
 
 Options for every `run.sh` (environment variables): `DATASETS` (default `banking77 clinc150`) and `CONFIG`; plus
-`BUDGETS` (05), `N_POOL` (06), `STAGES` (08).
+`BUDGETS` and `N_POOL` (02, 05, 06), `STAGES` (08).
 Outputs: `data/` (prepared and training data), `adapters/`, `results/preds/`, `results/tables/`, `results/figures/`.

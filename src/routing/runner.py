@@ -19,6 +19,7 @@ from .backends import MLXBackend
 from .data import load_jsonl
 from .io import PredictionCheckpoint, peak_rss_mb, pred_path, save_predictions
 from .metrics import accuracy
+from .prompts import prompt_digest
 from .routers import PromptedRouter
 
 
@@ -57,12 +58,15 @@ def load_split(a, conv: bool = False, mode: str = "last", conv_file: str | None 
 
 def prompted_router(cfg: dict, router: str, model: str | None = None, adapter: str | None = None):
     """Build a PromptedRouter from the config. router: slm_prompted | slm_qlora | llm_prompted.
-    Returns (router, model_name, price_key)."""
+    Returns (router, model_name, price_key); the model load time is kept on the router."""
     key = "llm" if router == "llm_prompted" else "slm"
     model_name = model or cfg["models"][key]
     rc = cfg["routers"][router]
-    r = PromptedRouter(MLXBackend(model_name, adapter), router, shots_per_agent=rc["shots_per_agent"],
-                       decoding=rc["decoding"], seed=cfg["seed"])
+    started = time.perf_counter()
+    backend = MLXBackend(model_name, adapter)
+    r = PromptedRouter(backend, router, shots_per_agent=rc["shots_per_agent"], decoding=rc["decoding"],
+                       seed=cfg["seed"], calibrate=rc.get("calibrate", False))
+    r.model_load_time_s = time.perf_counter() - started
     return r, model_name, key
 
 
@@ -79,9 +83,11 @@ def _checkpoint_signature(router, a, train, data, model_name: str, price_key: st
                           conv: bool, adapter: str | None) -> str:
     settings = {
         key: getattr(router, key)
-        for key in ("decoding", "shots_per_agent", "seed")
+        for key in ("decoding", "shots_per_agent", "seed", "calibrate")
         if hasattr(router, key)
     }
+    if getattr(router, "decoding", None):
+        settings["prompt_digest"] = prompt_digest(router.decoding, a.dataset)
     encoder = getattr(router, "encoder", None)
     if encoder is not None:
         settings["encoder"] = getattr(encoder, "name", None)
@@ -109,7 +115,11 @@ def _checkpoint_signature(router, a, train, data, model_name: str, price_key: st
 def route_and_save(router, a, train, data, model_name: str, price_key: str, mode: str = "last",
                    conv: bool = False, adapter: str | None = None, fit_router: bool = True,
                    model_load_time_s: float | None = None, fit_time_s: float | None = None):
-    """Optionally fit the router, route examples, and save predictions with metadata."""
+    """Optionally fit the router, route examples, and save predictions with metadata.
+
+    One untimed warm-up query runs first, so one-off compilation and GPU start-up are not counted as latency."""
+    if model_load_time_s is None:
+        model_load_time_s = getattr(router, "model_load_time_s", None)
     if fit_router:
         fit_started = time.perf_counter()
         router.fit(train)
@@ -126,6 +136,9 @@ def route_and_save(router, a, train, data, model_name: str, price_key: str, mode
             print(f"{router.name}: resuming from {resume_from}/{len(data)} checkpointed inputs")
         pending = data[resume_from:]
         if pending:
+            router.route_one(pending[0], mode)  # warm-up, not saved
+            if hasattr(router, "parse_failures"):
+                router.parse_failures = 0
             inference_started = time.perf_counter()
             elapsed_before_resume = checkpoint.elapsed_s
 
@@ -161,6 +174,9 @@ def route_and_save(router, a, train, data, model_name: str, price_key: str, mode
             "machine": platform.platform(), "processor": platform.processor(), "tag": a.tag,
             "parse_failures": getattr(router, "parse_failures", 0), "decoding": getattr(router, "decoding", None),
             "shots_per_agent": getattr(router, "shots_per_agent", None),
+            "calibrate": getattr(router, "calibrate", None),
+            "letter_prior": prior.tolist() if (prior := getattr(router, "letter_prior", None)) is not None else None,
+            "prompt_digest": prompt_digest(router.decoding, a.dataset) if getattr(router, "decoding", None) else None,
         }
         save_predictions(path, out, y, ids, meta)
         checkpoint.complete()

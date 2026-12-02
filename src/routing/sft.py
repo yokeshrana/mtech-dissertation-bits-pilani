@@ -1,6 +1,8 @@
-"""Shared helpers for QLoRA training data (used by 05_qlora_finetuning, gold labels, and 05, teacher labels).
+"""Shared helpers for QLoRA training data (05_qlora_finetuning: gold labels; 06_distillation: teacher labels).
 
 Records use the chat `messages` format that `mlx_lm lora` expects, built with the same prompt as inference.
+`budget_subset` gives both techniques the SAME questions for a label budget N, so gold_N and distill_N differ only
+in who labelled them (human vs teacher LLM); subsets are nested (the 100 questions of N=100 contain those of N=50).
 """
 from __future__ import annotations
 
@@ -10,6 +12,15 @@ from pathlib import Path
 
 from .prompts import sft_record
 from .schema import Example
+
+
+def budget_subset(train: list[Example], n: int, n_pool: int, seed: int = 42) -> list[Example]:
+    """The first `n` questions of a fixed shuffle of the labelling pool train[:n_pool] (nested across n)."""
+    if n > n_pool:
+        raise ValueError(f"budget {n} is larger than the labelling pool {n_pool}")
+    pool = list(train[:n_pool])
+    random.Random(seed).shuffle(pool)
+    return pool[:n]
 
 
 def validation_records(val: list[Example], n_valid: int, rng: random.Random) -> list[dict]:

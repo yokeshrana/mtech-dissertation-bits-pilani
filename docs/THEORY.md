@@ -81,11 +81,12 @@ silicon.)
 
 **Training objective.** Each training example is a prompt (system message + customer message) and the correct letter.
 The loss is the cross-entropy of that letter; the prompt itself is masked out of the loss. One fixed configuration is used
-for every run (16 adapted layers, learning rate 1e-4, batch size 4, 600 iterations, seed 42), so that differences between
-runs come only from the training data.
+for every run (16 adapted layers, learning rate 1e-4, batch size 4, 3 epochs with at least 100 steps, seed 42), so that
+differences between runs come only from the training data. Training length is fixed in passes over the data rather than
+in steps, so small and large label budgets see their examples equally often.
 
-**Label budgets.** Training is repeated with **N = 50, 100, 250, 500 and 1,000 human labels** to show how accuracy depends on
-the amount of labelled data. These are the baselines for distillation.
+**Label budgets.** Training is repeated with **N = 50, 100, 250, 500, 1,000 and 3,000 human labels** to show how accuracy
+depends on the amount of labelled data. These are the baselines for distillation, which uses the same N questions.
 
 ## 06 · Distillation
 
@@ -158,7 +159,7 @@ cost(query) = sum of the costs of every stage the query visited
 ```
 
 The thresholds t1, t2 are chosen on **validation** data: the cheapest pair whose accuracy stays within δ = 1 point of the
-LLM alone. They are then evaluated once on the test data. Calibration matters because a threshold is only meaningful
+best single stage alone (the reference: normally the LLM, but whichever stage is most accurate on its own). They are then evaluated once on the test data. Calibration matters because a threshold is only meaningful
 if the confidence behind it is honest.
 
 ## Statistical testing

@@ -37,7 +37,8 @@ options:
 ```text
 usage: run.py [-h] --dataset DATASET [--split {train,val,test}]
               [--config CONFIG] [--data DATA] [--out OUT] [--tag TAG]
-              [--model-path MODEL_PATH] [--load-model]
+              [--model-path MODEL_PATH] [--load-model] [--budget BUDGET]
+              [--n-pool N_POOL]
 
 02_embedding_classifier · Embedding router (classic ML baseline): train the
 classifier and run inference.
@@ -55,6 +56,9 @@ options:
                         02_embedding_classifier/models/<dataset>.joblib)
   --load-model          reuse the saved classifier instead of fitting a new
                         one
+  --budget BUDGET       train on this label budget only (not saved; tag
+                        budget_<N>)
+  --n-pool N_POOL       labelling pool for --budget
 ```
 
 ### `02_embedding_classifier/inference.py`
@@ -125,8 +129,9 @@ options:
 ### `05_qlora_finetuning/make_sft_gold.py`
 
 ```text
-usage: make_sft_gold.py [-h] --dataset DATASET [--n N] [--n-valid N_VALID]
-                        [--data DATA] [--out OUT] [--seed SEED]
+usage: make_sft_gold.py [-h] --dataset DATASET [--n N] [--n-pool N_POOL]
+                        [--n-valid N_VALID] [--data DATA] [--out OUT]
+                        [--seed SEED]
 
 05_qlora_finetuning · Step 1: build QLoRA training data from N human (gold)
 labels.
@@ -135,6 +140,7 @@ options:
   -h, --help         show this help message and exit
   --dataset DATASET
   --n N              number of gold labels (label budget)
+  --n-pool N_POOL    labelling pool: the first N_POOL training questions
   --n-valid N_VALID
   --data DATA
   --out OUT
@@ -189,7 +195,7 @@ usage: label_with_teacher.py [-h] --dataset DATASET [--split {train}]
                              [--config CONFIG] [--data DATA] [--out OUT]
                              [--tag TAG] [--model MODEL] [--n-pool N_POOL]
 
-distillation · Step 1: the teacher (prompted LLM) labels the training pool.
+06_distillation · Step 1: the teacher (prompted LLM) labels the training pool.
 
 options:
   -h, --help         show this help message and exit
@@ -206,17 +212,19 @@ options:
 ### `06_distillation/make_sft_distill.py`
 
 ```text
-usage: make_sft_distill.py [-h] --dataset DATASET [--n-pool N_POOL]
+usage: make_sft_distill.py [-h] --dataset DATASET [--n N] [--n-pool N_POOL]
                            [--n-valid N_VALID] [--data DATA] [--preds PREDS]
                            [--out OUT] [--seed SEED]
 
-distillation · Step 2: turn the teacher's answers into QLoRA training data for
-the student.
+06_distillation · Step 2: turn the teacher's answers into QLoRA training data
+for the student.
 
 options:
   -h, --help         show this help message and exit
   --dataset DATASET
-  --n-pool N_POOL
+  --n N              number of teacher-labelled questions (default: the whole
+                     pool)
+  --n-pool N_POOL    labelling pool: the first N_POOL training questions
   --n-valid N_VALID
   --data DATA
   --preds PREDS
@@ -231,8 +239,8 @@ usage: run_student.py [-h] --dataset DATASET [--split {train,val,test}]
                       [--config CONFIG] [--data DATA] [--out OUT] [--tag TAG]
                       [--model MODEL] --adapter ADAPTER
 
-distillation · Step 4: inference with the distilled student (Step 3, training,
-is `python -m routing.qlora`).
+06_distillation · Step 4: inference with the distilled student (Step 3,
+training, is `python -m routing.qlora`).
 
 options:
   -h, --help            show this help message and exit
@@ -263,6 +271,26 @@ options:
   --model MODEL
 ```
 
+### `06_distillation/analyze_budget.py`
+
+```text
+usage: analyze_budget.py [-h] --dataset DATASET
+                         [--budgets BUDGETS [BUDGETS ...]] [--split SPLIT]
+                         [--preds PREDS] [--sft SFT] [--config CONFIG]
+
+06_distillation · Step 5: label-budget analysis — does a distilled student
+match its teacher when labels are scarce?
+
+options:
+  -h, --help            show this help message and exit
+  --dataset DATASET
+  --budgets BUDGETS [BUDGETS ...]
+  --split SPLIT
+  --preds PREDS
+  --sft SFT             where make_sft_distill.py wrote info.json
+  --config CONFIG
+```
+
 ## `07_summary_routing`
 
 ### `07_summary_routing/analyze_summary.py`
@@ -290,8 +318,9 @@ options:
 ```text
 usage: route_conversations.py [-h] --dataset DATASET [--split {val,test}]
                               [--config CONFIG] [--data DATA] [--out OUT]
-                              [--tag TAG] [--model MODEL] --mode
-                              {last,full,summary} [--conv-file CONV_FILE]
+                              [--tag TAG] [--model MODEL]
+                              --mode {last,full,summary}
+                              [--conv-file CONV_FILE]
 
 07_summary_routing · Step 2: route the synthetic conversations with the
 prompted LLM, using one of three inputs.

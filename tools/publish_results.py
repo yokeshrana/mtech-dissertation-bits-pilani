@@ -25,7 +25,7 @@ SECTIONS = [
 def main():
     tables = sorted(p for p in TABLES.glob("*.md")) if TABLES.exists() else []
     if not tables:
-        sys.exit("No tables in results/tables. Run the experiments and analyze.py first.")
+        sys.exit("No tables in results/tables. Run the technique run.sh scripts (02-09) first.")
     ASSETS.mkdir(parents=True, exist_ok=True)
     figs = sorted(FIGS.glob("*.png")) if FIGS.exists() else []
     for f in figs:
@@ -50,7 +50,7 @@ def main():
             lines += [f"### `{t.stem}`", "", t.read_text().strip(), ""]
         key = prefix.rstrip("_")
         for f in figs:
-            if f.name.startswith({"calibration": "reliability", "cascade": "cascade"}.get(key, "\0")):
+            if f.name.startswith({"calibration": "reliability", "cascade": "cascade", "distill": "distill_curve"}.get(key, "\0")):
                 lines += [f"![{f.stem}](assets/figures/{f.name})", ""]
     rest = [t for t in tables if t not in used]
     if rest:

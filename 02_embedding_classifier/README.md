@@ -13,7 +13,7 @@ Objective 2 · Paper: Sentence-BERT [11]
 | `embedding_router.py` | `SentenceEncoder` (frozen), `EmbeddingRouter` (logistic regression) |
 | `run.py` | trains or loads the classifier, routes `--split`, saves the model and predictions |
 | `inference.py` | loads a saved classifier and predicts an agent for one utterance |
-| `run.sh` | fits once per dataset, then runs validation and test |
+| `run.sh` | fits once per dataset, runs validation and test, then the label-budget runs |
 
 ## Data
 
@@ -54,6 +54,17 @@ prediction JSON sidecar records `model_load_time_s`, `fit_time_s`, `inference_ti
 `avg_inference_time_per_utterance_s`. When `--load-model` is used, `fit_time_s` is `null` because the classifier is
 not refitted.
 
+## Label budgets
+
+For the label-budget curve of `06_distillation`, the classifier is also trained on only N gold labels: the same N
+questions as the QLoRA students `gold_N` and `distill_N` (`routing.sft.budget_subset`). These classifiers are not saved.
+
+```bash
+python 02_embedding_classifier/run.py --dataset banking77 --split test --budget 500     # tag budget_500
+```
+
+`run.sh` does this for every N in `BUDGETS` (default `50 100 250 500 1000 3000`).
+
 If a run is interrupted, rerun the same command to resume from its `results/preds/*.checkpoint.jsonl` file.
 Remove the matching checkpoint file to force a fresh inference run.
 
@@ -63,3 +74,4 @@ Remove the matching checkpoint file to force a fresh inference run.
 encoder, dataset and agent-label order. The model files are stored with Git LFS.
 
 `results/preds/<dataset>__embedding__<split>__last.npz` (+ `.json`): probabilities, latency, tokens, memory per query.
+`results/preds/<dataset>__embedding__test__last__budget_N.npz`: the label-budget runs.

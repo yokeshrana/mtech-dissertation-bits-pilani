@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""distillation · Step 1: the teacher (prompted LLM) labels the training pool.
+"""06_distillation · Step 1: the teacher (prompted LLM) labels the training pool.
 
   python 06_distillation/label_with_teacher.py --dataset banking77 --n-pool 3000
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""distillation · Step 4: inference with the distilled student (Step 3, training, is `python -m routing.qlora`).
+"""06_distillation · Step 4: inference with the distilled student (Step 3, training, is `python -m routing.qlora`).
 
   python 06_distillation/run_student.py --dataset banking77 --split test \
       --adapter adapters/banking77_distill_3000 --tag distill_3000

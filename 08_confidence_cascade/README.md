@@ -39,7 +39,9 @@ Choose stage 2 in `configs/config.yaml` → `cascade.stages`, or with `--stages`
 ## Training (fitting on validation only)
 
 1. One temperature per router, minimising negative log-likelihood.
-2. Thresholds t1, t2 over 0.40–1.00: the cheapest pair within δ = 1 accuracy point of the LLM.
+2. Thresholds t1, t2 over 0.26–1.00: the cheapest pair within δ = 1 accuracy point of the **reference**, the stage that
+   is most accurate on its own on validation. That is the LLM only if the LLM is the best router; when a cheaper stage
+   is more accurate, judging the cascade against the LLM would let it stop at stage 1 for every query.
 
 ## Evaluation on test
 
@@ -60,5 +62,5 @@ A query pays the cost and latency of every stage it visits (simulated from the s
 | `results/tables/calibration_<dataset>.md` | temperature, ECE and NLL before / after |
 | `results/figures/reliability_<dataset>_<router>.png` | reliability diagrams |
 | `results/tables/cascade_<dataset>.md` | each stage alone vs the tuned cascade, share of queries per stage |
-| `results/tables/cascade_<dataset>_stats.json` | cost / latency saving, McNemar, CI, non-inferiority |
+| `results/tables/cascade_<dataset>_stats.json` | reference stage, thresholds, cost / latency saving, McNemar and CI vs the reference and vs the LLM, non-inferiority to the reference |
 | `results/figures/cascade_pareto_<dataset>.png` | accuracy vs cost for every threshold pair |

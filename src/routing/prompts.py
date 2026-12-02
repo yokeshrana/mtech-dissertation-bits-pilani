@@ -4,17 +4,20 @@ Training and inference prompts must be byte-identical, so both import from here.
 Two decoding formats:
   json   -> assistant replies {"agent": "payments"}   (structured output, LLM router)
   letter -> assistant replies "B"                      (single-token answer; its
-            next-token log-probs give calibrated-able confidences, used by SLMs)
+            next-token log-probs give a probability per agent, used by SLMs)
+The agent descriptions in the system prompt are the dataset's agent card (schema.AGENT_CARDS), chosen from the
+example's `source`, so few-shot examples, the query and fine-tuning records always share one system prompt.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import re
 from collections import defaultdict
 from typing import Sequence
 
-from .schema import AGENT_DESCRIPTIONS, AGENTS, Example
+from .schema import AGENTS, Example, agent_card
 
 LETTERS: list[str] = [chr(ord("A") + i) for i in range(len(AGENTS))]
 
@@ -25,14 +28,20 @@ _INTRO = (
 )
 
 
-def system_prompt(decoding: str) -> str:
+def system_prompt(decoding: str, dataset: str = "") -> str:
+    card = agent_card(dataset)
     if decoding == "json":
-        lines = "\n".join(f"- {a}: {AGENT_DESCRIPTIONS[a]}" for a in AGENTS)
+        lines = "\n".join(f"- {a}: {card[a]}" for a in AGENTS)
         return _INTRO + lines + '\n\nRespond with only a JSON object: {"agent": "<agent name>"}.'
     if decoding == "letter":
-        lines = "\n".join(f"{LETTERS[i]}) {a}: {AGENT_DESCRIPTIONS[a]}" for i, a in enumerate(AGENTS))
+        lines = "\n".join(f"{LETTERS[i]}) {a}: {card[a]}" for i, a in enumerate(AGENTS))
         return _INTRO + lines + "\n\nRespond with only the letter of the chosen agent."
     raise ValueError(f"unknown decoding {decoding!r}")
+
+
+def prompt_digest(decoding: str, dataset: str) -> str:
+    """Short hash of the system prompt, stored in run signatures so a prompt change never resumes an old run."""
+    return hashlib.sha256(system_prompt(decoding, dataset).encode()).hexdigest()[:16]
 
 
 def render_input(ex: Example, mode: str) -> str:
@@ -53,7 +62,7 @@ def target(label: int, decoding: str) -> str:
 
 
 def build_messages(ex: Example, mode: str, decoding: str, shots: Sequence[Example] = ()) -> list[dict]:
-    msgs = [{"role": "system", "content": system_prompt(decoding)}]
+    msgs = [{"role": "system", "content": system_prompt(decoding, ex.source)}]
     for s in shots:
         msgs.append({"role": "user", "content": render_input(s, "last")})
         msgs.append({"role": "assistant", "content": target(s.label, decoding)})
