@@ -28,7 +28,7 @@ agent-routing/
 | Folder | Objective | Training | Inference |
 |---|---|---|---|
 | `01_data_preparation` | all | none | none: `python 01_data_preparation/prepare_data.py` |
-| `02_embedding_classifier` | 2 | classifier fitted inside each run (seconds) | `python 02_embedding_classifier/run.py --dataset banking77 --split test` |
+| `02_embedding_classifier` | 2 | classifier fitted once per dataset and saved under `02_embedding_classifier/models/` | `run.py --dataset banking77 --split test --load-model`; `inference.py --dataset banking77 --text "..."` |
 | `03_prompted_llm` | 2 | none | `python 03_prompted_llm/run.py --dataset banking77 --split test` |
 | `04_prompted_slm` | 2 | none | `python 04_prompted_slm/run.py --dataset banking77 --split test` |
 | `05_qlora_finetuning` | 2, 3 | `make_sft_gold.py --n 500` → `train.py` | `run.py --adapter adapters/banking77_gold_500 --tag gold_500` |

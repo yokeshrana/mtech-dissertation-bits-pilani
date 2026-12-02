@@ -1,14 +1,19 @@
 """02_embedding_classifier: embedding router = frozen pretrained sentence encoder + logistic regression (classic ML baseline)."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Sequence
 
 import numpy as np
 
 from routing.routers import Router
-from routing.schema import K, Example
+from routing.schema import AGENTS, K, Example
 
 # ------------------------------------------------------------------ embedding router
+
+
+def default_model_path(dataset: str) -> Path:
+    return Path("02_embedding_classifier") / "models" / f"{dataset}.joblib"
 
 
 class SentenceEncoder:
@@ -45,11 +50,60 @@ class EmbeddingRouter(Router):
         self.clf.fit(self.encoder.encode(texts), [e.label for e in train])
         return self
 
-    def route_one(self, ex: Example, mode: str):
-        text = render_text(ex, mode)
+    def save(self, path: str | Path, dataset: str) -> None:
+        import joblib
+
+        if not hasattr(self.clf, "classes_"):
+            raise RuntimeError("fit the embedding router before saving it")
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(
+            {
+                "format_version": 1,
+                "dataset": dataset,
+                "encoder_name": self.encoder.name,
+                "agent_names": AGENTS,
+                "classifier": self.clf,
+            },
+            path,
+        )
+
+    @classmethod
+    def load(cls, path: str | Path, dataset: str | None = None) -> "EmbeddingRouter":
+        import joblib
+        from sklearn.linear_model import LogisticRegression
+
+        artifact = joblib.load(path)
+        if not isinstance(artifact, dict) or artifact.get("format_version") != 1:
+            raise ValueError(f"unsupported embedding model artifact: {path}")
+        if dataset is not None and artifact.get("dataset") != dataset:
+            raise ValueError(
+                f"model dataset {artifact.get('dataset')!r} does not match requested dataset {dataset!r}"
+            )
+        if artifact.get("agent_names") != AGENTS:
+            raise ValueError("model agent order does not match the current project schema")
+        encoder_name = artifact.get("encoder_name")
+        classifier = artifact.get("classifier")
+        if not isinstance(encoder_name, str) or not isinstance(classifier, LogisticRegression):
+            raise ValueError(f"invalid embedding model artifact: {path}")
+        if not np.array_equal(classifier.classes_, np.arange(K)):
+            raise ValueError("model classes do not match the current agent labels")
+
+        router = cls(SentenceEncoder(encoder_name), C=classifier.C)
+        router.clf = classifier
+        return router
+
+    def predict_text(self, text: str) -> np.ndarray:
+        if not hasattr(self.clf, "classes_"):
+            raise RuntimeError("fit or load the embedding router before making predictions")
         raw = self.clf.predict_proba(self.encoder.encode([text]))[0]
         probs = np.zeros(K)
         probs[self.clf.classes_] = raw
+        return probs
+
+    def route_one(self, ex: Example, mode: str):
+        text = render_text(ex, mode)
+        probs = self.predict_text(text)
         n_tok = max(1, int(len(text.split()) * 1.3))
         return probs, n_tok, 0
 

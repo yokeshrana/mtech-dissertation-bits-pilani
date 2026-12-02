@@ -63,9 +63,10 @@ def prompted_router(cfg: dict, router: str, model: str | None = None, adapter: s
 
 
 def route_and_save(router, a, train, data, model_name: str, price_key: str, mode: str = "last",
-                   conv: bool = False, adapter: str | None = None):
-    """Fit (few-shot selection or classifier), route every example, save predictions + metadata."""
-    router.fit(train)
+                   conv: bool = False, adapter: str | None = None, fit_router: bool = True):
+    """Optionally fit the router, route examples, and save predictions with metadata."""
+    if fit_router:
+        router.fit(train)
     out = router.route(data, mode=mode)
     y = np.array([e.label for e in data])
     backend = getattr(router, "backend", None)

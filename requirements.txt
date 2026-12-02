@@ -1,6 +1,7 @@
 numpy
 scipy
 scikit-learn
+joblib
 pyyaml
 datasets
 sentence-transformers

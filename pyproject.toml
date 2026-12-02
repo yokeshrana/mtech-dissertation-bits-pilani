@@ -3,7 +3,7 @@ name = "agent-routing"
 version = "0.4.0"
 description = "Agent routing in multi-agent conversational systems for customer support (BITS WILP dissertation code)"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "scikit-learn", "pyyaml"]
+dependencies = ["numpy", "scipy", "scikit-learn", "joblib", "pyyaml"]
 
 [project.optional-dependencies]
 ml = [

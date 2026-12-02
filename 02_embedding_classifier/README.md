@@ -11,8 +11,9 @@ Objective 2 · Paper: Sentence-BERT [11]
 | File | What it does |
 |---|---|
 | `embedding_router.py` | `SentenceEncoder` (frozen), `EmbeddingRouter` (logistic regression) |
-| `run.py` | trains the classifier on `train.jsonl`, routes `--split`, saves predictions |
-| `run.sh` | both datasets, validation + test |
+| `run.py` | trains or loads the classifier, routes `--split`, saves the model and predictions |
+| `inference.py` | loads a saved classifier and predicts an agent for one utterance |
+| `run.sh` | fits once per dataset, then runs validation and test |
 
 ## Data
 
@@ -23,16 +24,34 @@ Objective 2 · Paper: Sentence-BERT [11]
 
 ## Training and inference
 
-Run every command from the repository root (after `pip install -e .`). The encoder is never trained. Only the classifier (C = 10) is fitted, in seconds, at the start of each run,
-so training and inference are one command. The encoder runs on the
-Apple-silicon GPU (MPS) when available, otherwise on the CPU:
+Run every command from the repository root (after `pip install -e .`). The encoder is never trained. Only the classifier
+(C = 10) is fitted on `train.jsonl`. The encoder runs on the Apple-silicon GPU (MPS) when available, otherwise on the CPU.
+`run.sh` fits once per dataset, saves the classifier, then reuses it for test inference:
+
+```bash
+bash 02_embedding_classifier/run.sh
+```
+
+To train and save one model while evaluating validation, then reuse it for test:
 
 ```bash
 python 02_embedding_classifier/run.py --dataset banking77 --split val
-python 02_embedding_classifier/run.py --dataset banking77 --split test
-bash 02_embedding_classifier/run.sh                    # both datasets, val + test
+python 02_embedding_classifier/run.py --dataset banking77 --split test --load-model
 ```
 
+To route a new customer utterance with that saved model:
+
+```bash
+python 02_embedding_classifier/inference.py --dataset banking77 --text "My transfer has not arrived"
+```
+
+The command prints the selected agent and the probabilities for all four agents. By default, models are saved at
+`02_embedding_classifier/models/<dataset>.joblib`; pass `--model-path` to use another location. These files use Joblib
+serialization: only load model files created by this project or another trusted source.
+
 ## Output
+
+`02_embedding_classifier/models/<dataset>.joblib`: fitted logistic-regression classifier and metadata identifying its
+encoder, dataset and agent-label order. The model files are stored with Git LFS.
 
 `results/preds/<dataset>__embedding__<split>__last.npz` (+ `.json`): probabilities, latency, tokens, memory per query.

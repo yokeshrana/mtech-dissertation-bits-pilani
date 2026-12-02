@@ -37,6 +37,7 @@ options:
 ```text
 usage: run.py [-h] --dataset DATASET [--split {train,val,test}]
               [--config CONFIG] [--data DATA] [--out OUT] [--tag TAG]
+              [--model-path MODEL_PATH] [--load-model]
 
 02_embedding_classifier · Embedding router (classic ML baseline): train the
 classifier and run inference.
@@ -49,6 +50,29 @@ options:
   --data DATA           prepared data (01_data_preparation)
   --out OUT             where predictions are saved
   --tag TAG             suffix of the prediction file, e.g. gold_500
+  --model-path MODEL_PATH
+                        saved classifier path (default:
+                        02_embedding_classifier/models/<dataset>.joblib)
+  --load-model          reuse the saved classifier instead of fitting a new
+                        one
+```
+
+### `02_embedding_classifier/inference.py`
+
+```text
+usage: inference.py [-h] --dataset {banking77,clinc150} --text TEXT
+                    [--model-path MODEL_PATH]
+
+02_embedding_classifier · Run inference on one utterance using a saved
+classifier.
+
+options:
+  -h, --help            show this help message and exit
+  --dataset {banking77,clinc150}
+  --text TEXT           customer utterance to route
+  --model-path MODEL_PATH
+                        saved classifier path (default:
+                        02_embedding_classifier/models/<dataset>.joblib)
 ```
 
 ## `03_prompted_llm`
