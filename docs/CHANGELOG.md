@@ -3,8 +3,8 @@
 ## 0.5.0 — 03 Dec 2026
 
 - **Agent cards:** prompted routers see a description of each agent written per dataset from the intent mapping
-  (`AGENT_CARDS` in `schema.py`), instead of four short descriptions shared by both datasets. First-version results
-  are kept as the `descv1` baseline. Run checkpoints now include a hash of the system prompt.
+  (`AGENT_CARDS` in `schema.py`), instead of four short descriptions shared by both datasets. Run checkpoints now
+  include a hash of the system prompt.
 - **Contextual calibration** of the prompted small model's letter scores (`calibrate: true`), removing its bias towards
   option "A"; the letter prior is saved in each run's metadata. Letters are checked to be distinct single tokens.
 - **QLoRA training length** is fixed in epochs (3, at least 100 steps) instead of 600 steps for every budget; each

@@ -24,18 +24,29 @@ None.
 ## Inference
 
 Run every command from the repository root (after `pip install -e .`).
-On first use, the model downloads to the shared cache `models/huggingface/` at the repository root (used by every
-technique, excluded from Git).
+Keep this model's Hugging Face cache inside this module:
 
 ```bash
+export HF_HOME="$PWD/03_prompted_llm/models/huggingface"
+export HF_HUB_CACHE="$HF_HOME/hub"
 python 03_prompted_llm/run.py --dataset banking77 --split test
-bash 03_prompted_llm/run.sh                # about 1 hour on a MacBook for both datasets
+bash 03_prompted_llm/run.sh
 ```
 
-Measured inference durations with the first prompt version (`descv1`): Banking77 validation 12m49s; Banking77 test
-2,811.59s in the timing metadata (progress bar: 4,219s); CLINC150 validation 348.81s; CLINC150 test 510.92s. See [Results](../docs/RESULTS.md#measurement-details)
-for model-load and setup times.
-One untimed warm-up query runs first. Each run also prints and records `model_load_time_s`, `fit_time_s`, `inference_time_s`, and
+The cache is excluded from Git.
+
+Latest measured results with the current agent cards:
+
+| Dataset | Split | n | Accuracy | Average inference / utterance | Total inference |
+|---|---|---:|---:|---:|---:|
+| Banking77 | Validation | 1,003 | 84.45% | 0.837 s | 840.05 s |
+| Banking77 | Test | 3,080 | 86.10% | 0.843 s | 2,596.25 s |
+| CLINC150 | Validation | 600 | 97.83% | 0.680 s | 408.15 s |
+| CLINC150 | Test | 900 | 95.00% | 0.678 s | 610.33 s |
+
+The four inference stages took about 74 minutes in total on the machine used for these measurements; runtime depends on
+hardware. See [Results](../docs/RESULTS.md#measurement-details) for model-load and setup timings. One untimed warm-up
+query runs first. Each run also prints and records `model_load_time_s`, `fit_time_s`, `inference_time_s`, and
 `avg_inference_time_per_utterance_s` in its prediction JSON sidecar.
 The first includes model download on a cache miss; `fit_time_s` measures few-shot example selection, not model training.
 If a run is interrupted, rerun the same command to resume from its `results/preds/*.checkpoint.jsonl` file.
@@ -44,8 +55,7 @@ Completed checkpoints are retained; remove the matching checkpoint file to force
 ## Agent card
 
 The system prompt lists what each agent handles, written per dataset from the intent mapping (`AGENT_CARDS` in
-`src/routing/schema.py`, shown in [INTENT_MAPPING.md](../docs/INTENT_MAPPING.md)). The first prompt version used four
-short descriptions shared by both datasets; its predictions are kept as the baseline `llm_prompted:descv1`.
+`src/routing/schema.py`, shown in [INTENT_MAPPING.md](../docs/INTENT_MAPPING.md)).
 
 ## Output
 

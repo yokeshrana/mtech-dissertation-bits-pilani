@@ -5,8 +5,8 @@ The test predictions also support quality, calibration, resource, and paired-com
 QLoRA and the later experiments remain pending.
 
 !!! info "Study status"
-    Prompted SLM inference is complete. QLoRA fine-tuning, distillation, summary routing, confidence cascade, and the
-    final router comparison are pending.
+    Prompted LLM and SLM inference are complete. QLoRA fine-tuning, distillation, summary routing, confidence cascade, and
+    the final comparison including QLoRA remain pending.
 
 ## Inference latency
 
@@ -17,29 +17,23 @@ time. Durations under one second use milliseconds.
 
 | Dataset | Split | Embedding<br>classifier | Prompted<br>LLM | Prompted<br>SLM |
 |---|---|---:|---:|---:|
-| Banking77 | Validation | <span class="results-average">3.772 ms</span><span class="results-total">3.86 s</span> | <span class="results-average">767.238 ms</span><span class="results-total">769 s</span> | <span class="results-average">132 ms</span><span class="results-total">133.24 s</span> |
-| Banking77 | Test | <span class="results-average">3.549 ms</span><span class="results-total">10.94 s</span> | <span class="results-average">912.762 ms</span><span class="results-total">2,811.59 s</span> | <span class="results-average">147 ms</span><span class="results-total">454.80 s</span> |
-| CLINC150 | Validation | <span class="results-average">3.788 ms</span><span class="results-total">2.28 s</span> | <span class="results-average">581.269 ms</span><span class="results-total">348.81 s</span> | <span class="results-average">82 ms</span><span class="results-total">49.21 s</span> |
-| CLINC150 | Test | <span class="results-average">3.654 ms</span><span class="results-total">3.29 s</span> | <span class="results-average">567.608 ms</span><span class="results-total">510.92 s</span> | <span class="results-average">84 ms</span><span class="results-total">75.84 s</span> |
+| Banking77 | Validation | <span class="results-average">3.772 ms</span><span class="results-total">3.86 s</span> | <span class="results-average">837.1 ms</span><span class="results-total">840.05 s</span> | <span class="results-average">270.6 ms</span><span class="results-total">272.29 s</span> |
+| Banking77 | Test | <span class="results-average">3.549 ms</span><span class="results-total">10.94 s</span> | <span class="results-average">842.6 ms</span><span class="results-total">2,596.25 s</span> | <span class="results-average">236.7 ms</span><span class="results-total">731.54 s</span> |
+| CLINC150 | Validation | <span class="results-average">3.788 ms</span><span class="results-total">2.28 s</span> | <span class="results-average">679.9 ms</span><span class="results-total">408.15 s</span> | <span class="results-average">100.0 ms</span><span class="results-total">60.16 s</span> |
+| CLINC150 | Test | <span class="results-average">3.654 ms</span><span class="results-total">3.29 s</span> | <span class="results-average">677.8 ms</span><span class="results-total">610.33 s</span> | <span class="results-average">102.5 ms</span><span class="results-total">92.58 s</span> |
 </div>
 
-The Banking77 prompted-LLM validation run was initially uncached. Its Banking77 test progress timer reported 4,219 s,
-while the recorded inference duration was 2,811.59 s; the table uses the recorded inference duration.
+Embedding timings are from its saved run; the prompted LLM and SLM timings are from their latest runs. Inference time
+excludes model loading, few-shot setup, and the untimed warm-up query.
 
 ## Test-set comparison
 
-On the current test predictions, accuracy for the embedding classifier, prompted LLM, and prompted SLM is 95.3%, 77.9%,
-and 71.9% on Banking77, and 96.8%, 82.9%, and 44.7% on CLINC150, respectively. These are interim results; QLoRA
-predictions are not yet available.
+On the latest test predictions, accuracy for the embedding classifier, prompted LLM, and prompted SLM is 95.3%, 86.1%,
+and 60.9% on Banking77, and 96.8%, 95.0%, and 79.7% on CLINC150, respectively. QLoRA predictions are not yet available.
 
-Two patterns stand out in the errors of the prompted routers:
-
-- **Prompted LLM:** the least accurate intents are mostly those listed as arguable in the
-  [intent mapping](INTENT_MAPPING.md): on Banking77 `get_physical_card` (0% correct), `contactless_not_working`,
-  `virtual_card_not_working`, `declined_card_payment` and `card_swallowed`; on CLINC150 `transactions` (17%), which the
-  short `payments` description ("pending or failed transactions") points to the wrong agent.
-- **Prompted SLM on CLINC150:** 681 of 900 test queries were routed to `payments` (option "A"), against 210 true
-  `payments` queries. The low accuracy, and macro-F1 above accuracy, come from this letter bias.
+The embedding classifier remains the most accurate on both datasets. The prompted LLM is 9.19 percentage points below
+the embedding classifier on Banking77 and 1.78 points below it on CLINC150. The prompted SLM is faster on average than
+the prompted LLM, but has lower test accuracy on both datasets.
 
 ??? note "Additional quality and resource metrics"
 
@@ -50,23 +44,23 @@ Two patterns stand out in the errors of the prompted routers:
     | Dataset | Router | Accuracy (95% CI) | Macro-F1 | ECE | P95 latency (ms) | Cost proxy (USD / 1k) | Model / RSS (MB) |
     |---|---|---:|---:|---:|---:|---:|---:|
     | Banking77 | Embedding classifier | 95.29% [94.5, 96.0] | 94.98% | 0.0198 | 4.491 | $0.000138 | — / 761 |
-    | Banking77 | Prompted LLM | 77.92% [76.4, 79.4] | 76.95% | n/a | 1,694 | $0.2596 | 5,020 / 3,163 |
-    | Banking77 | Prompted SLM | 71.92% [70.3, 73.5] | 70.78% | 0.1325 | 439 | $0.02303 | 1,791 / 1,430 |
+    | Banking77 | Prompted LLM | 86.10% [84.8, 87.3] | 85.73% | n/a | 895.7 | $0.3253 | 5,030 / 3,222 |
+    | Banking77 | Prompted SLM | 60.94% [59.3, 62.7] | 57.88% | 0.1740 | 865.9 | $0.03398 | 1,948 / 1,417 |
     | CLINC150 | Embedding classifier | 96.78% [95.6, 97.9] | 94.49% | 0.0170 | 4.548 | $0.0001193 | — / 747 |
-    | CLINC150 | Prompted LLM | 82.89% [80.4, 85.3] | 82.25% | n/a | 579.5 | $0.2329 | 4,935 / 4,846 |
-    | CLINC150 | Prompted SLM | 44.67% [41.4, 47.9] | 55.97% | 0.3708 | 91.79 | $0.02250 | 1,746 / 1,428 |
+    | CLINC150 | Prompted LLM | 95.00% [93.6, 96.3] | 93.73% | n/a | 694.6 | $0.2522 | 4,964 / 3,440 |
+    | CLINC150 | Prompted SLM | 79.67% [77.0, 82.2] | 80.51% | 0.0541 | 113.0 | $0.02570 | 1,799 / 1,426 |
 
 ??? note "Paired test comparison against the prompted LLM"
 
     Accuracy differences are in percentage points. Confidence intervals use 10,000 paired bootstrap resamples;
-    p-values are exact McNemar tests adjusted with Holm correction across the available comparisons for each dataset.
+    p-values are exact McNemar tests adjusted with Holm correction across the two comparisons for each dataset.
 
     | Dataset | Router | Accuracy difference (95% CI, pp) | Adjusted p |
     |---|---|---:|---:|
-    | Banking77 | Embedding classifier | +17.37 [+15.9, +18.9] | 7.37e-113 |
-    | Banking77 | Prompted SLM | -6.01 [-7.8, -4.2] | 7.77e-11 |
-    | CLINC150 | Embedding classifier | +13.89 [+11.3, +16.6] | 1.37e-24 |
-    | CLINC150 | Prompted SLM | -38.22 [-42.1, -34.4] | 1.76e-67 |
+    | Banking77 | Embedding classifier | +9.19 [+7.9, +10.5] | 4.778e-45 |
+    | Banking77 | Prompted SLM | -25.16 [-27.2, -23.1] | 3.368e-114 |
+    | CLINC150 | Embedding classifier | +1.78 [+0.2, +3.4] | 0.04405 |
+    | CLINC150 | Prompted SLM | -15.33 [-18.2, -12.4] | 1.042e-25 |
 
 ## Planned analyses
 
@@ -86,22 +80,22 @@ Two patterns stand out in the errors of the prompted routers:
     **Banking77**
 
     - **Embedding:** validation model load 3.73 s and fit 2.19 s; test model load 4.63 s with the saved classifier (no fit).
-    - **Prompted LLM:** validation downloaded 9 model files in 4 min 21 s; initialization and few-shot setup were not separately timed. Test model load was 3.34 s and setup was under 10 ms.
-    - **Prompted SLM:** model load was not separately timed; few-shot setup was under 10 ms for validation and test.
+    - **Prompted LLM:** model load was 2.06 s for validation and 2.77 s for test; few-shot setup was under 1 ms for both.
+    - **Prompted SLM:** model load was 4.77 s for validation and 2.14 s for test; few-shot setup was 0.62 s and 0.33 s, respectively.
 
     **CLINC150**
 
     - **Embedding:** validation model load 3.51 s and fit 700 ms; test model load 3.01 s with the saved classifier (no fit).
-    - **Prompted LLM:** validation model load was 3.02 s and test model load was 2.57 s; setup was under 10 ms for both.
-    - **Prompted SLM:** model load was not separately timed; few-shot setup was under 10 ms for validation and test.
+    - **Prompted LLM:** validation model load was 2.75 s and test model load was 2.49 s; few-shot setup was under 1 ms for both.
+    - **Prompted SLM:** model load was 2.47 s for validation and 1.96 s for test; few-shot setup was 0.25 s for both.
 
-    The prompted LLM and SLM use few-shot examples and are not fine-tuned. Model loading was not timed for the prompted
-    SLM runs.
+    The prompted LLM and SLM use few-shot examples and are not fine-tuned. Model loading and few-shot setup are recorded
+    separately from inference.
 
 ??? note "Timing definitions"
 
     - **Model load (`model_load_time_s`):** Time to initialize or load the encoder or language model; includes a model download on a cache miss.
-    - **Fit/setup (`fit_time_s`):** Embedding training time, or few-shot setup for prompted LLM/SLM; this is not language-model weight training. `null` when reusing a fitted embedding classifier.
+    - **Fit/setup (`fit_time_s`):** Embedding training time, or few-shot selection and contextual-calibration setup for prompted routers; this is not language-model weight training. `null` when reusing a fitted embedding classifier.
     - **Inference (`inference_time_s`):** Elapsed time measured around `router.route`; excludes data loading and saving predictions.
     - **Average (`avg_inference_time_per_utterance_s`):** Mean of individual per-input latency measurements.
 
